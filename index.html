@@ -8869,55 +8869,64 @@ async function resendVerificationEmail() {
   }
 }
 
+let regBusy = false
 async function handleRegister() {
-  sfx.click()
-  setStatus('Registrierung wird geprüft...')
-  const email = (($('email') || {}).value || '').trim().toLowerCase()
-  const canonEmail = canonicalizeEmail(email)
-  const username = ($('username').value || '').trim(), password = $('password').value || ''
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte eine gültige E-Mail-Adresse eingeben!', 'error')
-  if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.)/i.test(email)) return setStatus('Wegwerf-E-Mails sind nicht erlaubt!', 'error')
-  if (username.length < 3) return setStatus('Username muss min. 3 Zeichen haben', 'error')
-  if (password.length < 6) return setStatus('Passwort muss min. 6 Zeichen haben', 'error')
+  if (regBusy) return
+  regBusy = true
+  try {
+    sfx.click()
+    setStatus('Registrierung wird geprüft...')
+    const email = (($('email') || {}).value || '').trim().toLowerCase()
+    const canonEmail = canonicalizeEmail(email)
+    const username = ($('username').value || '').trim(), password = $('password').value || ''
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte eine gültige E-Mail-Adresse eingeben!', 'error')
+    if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.)/i.test(email)) return setStatus('Wegwerf-E-Mails sind nicht erlaubt!', 'error')
+    if (username.length < 3) return setStatus('Username muss min. 3 Zeichen haben', 'error')
+    if (password.length < 6) return setStatus('Passwort muss min. 6 Zeichen haben', 'error')
 
-  const devId = getDeviceId()
-  const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: canonEmail })
-  if (chkErr) {
-    sfx.lose()
-    return setStatus('🚫 ' + chkErr.message, 'error')
-  }
-
-  setStatus('Erstelle Firebase E-Mail-Account...')
-  let fbUid = null
-  if (fbAuth) {
-    try {
-      const fbCred = await fbAuth.createUserWithEmailAndPassword(email, password)
-      fbUid = fbCred.user ? fbCred.user.uid : null
-      if (fbCred.user) await fbCred.user.sendEmailVerification()
-    } catch (fbErr) {
-      if (fbErr.code === 'auth/email-already-in-use') {
-        sfx.lose()
-        return setStatus('🚫 Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".', 'error')
-      }
+    const devId = getDeviceId()
+    const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: canonEmail })
+    if (chkErr) {
       sfx.lose()
-      return setStatus('Firebase Fehler: ' + (fbErr.message || fbErr.code), 'error')
+      return setStatus('🚫 ' + chkErr.message, 'error')
     }
-  }
 
-  setStatus('Verknüpfe Spiel-Profil...')
-  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } })
-  if (error) {
-    sfx.lose()
-    setStatus('Fehler: ' + error.message, 'error')
-  } else {
-    if (data?.user?.id) {
-      await sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })
-      await sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })
-      await sb.rpc('link_firebase_email', { p_email: canonEmail, p_fb_uid: fbUid || '' }).catch(() => {})
+    setStatus('Erstelle Firebase E-Mail-Account...')
+    let fbUid = null, fbCreatedUser = null
+    if (fbAuth) {
+      try {
+        const fbCred = await fbAuth.createUserWithEmailAndPassword(email, password)
+        fbCreatedUser = fbCred.user || null
+        fbUid = fbCreatedUser ? fbCreatedUser.uid : null
+        if (fbCreatedUser) await fbCreatedUser.sendEmailVerification()
+      } catch (fbErr) {
+        if (fbErr.code === 'auth/email-already-in-use') {
+          sfx.lose()
+          return setStatus('🚫 Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".', 'error')
+        }
+        sfx.lose()
+        return setStatus('Firebase Fehler: ' + (fbErr.message || fbErr.code), 'error')
+      }
     }
-    try { await sb.auth.signOut() } catch (_) {}
-    sfx.claim()
-    setStatus('📧 Bestätigungs-E-Mail an ' + email + ' gesendet! Bitte Link im Postfach (auch Spam) anklicken und dann einloggen.', 'success')
+
+    setStatus('Verknüpfe Spiel-Profil...')
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } })
+    if (error) {
+      if (fbCreatedUser) { try { await fbCreatedUser.delete() } catch (_) {} }
+      sfx.lose()
+      setStatus('Fehler: ' + error.message, 'error')
+    } else {
+      if (data?.user?.id) {
+        await sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })
+        await sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })
+        await sb.rpc('link_firebase_email', { p_email: canonEmail, p_fb_uid: fbUid || '' }).catch(() => {})
+      }
+      try { await sb.auth.signOut() } catch (_) {}
+      sfx.claim()
+      setStatus('📧 Bestätigungs-E-Mail an ' + email + ' gesendet! Bitte Link im Postfach (auch Spam) anklicken und dann einloggen.', 'success')
+    }
+  } finally {
+    regBusy = false
   }
 }
 
@@ -8980,8 +8989,7 @@ async function handleLogin() {
   }
 }
 
-if ($('registerBtn')) $('registerBtn').addEventListener('click', handleRegister)
-if ($('loginBtn')) $('loginBtn').addEventListener('click', handleLogin)
+// Buttons already use onclick="handleRegister()" and onclick="handleLogin()" in HTML
 try {
   const refP = new URLSearchParams(location.search).get('ref')
   if (refP && refP.trim().length >= 3) localStorage.setItem('fg_pending_ref', refP.trim())
