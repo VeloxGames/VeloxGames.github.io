@@ -88,6 +88,10 @@
       <button id="loginBtn" type="button" onclick="handleLogin()" class="btn bg-cyan-600 font-bold shadow-lg hover:bg-cyan-500 active:scale-95">Einloggen</button>
       <button id="registerBtn" type="button" onclick="handleRegister()" class="btn bg-emerald-600 font-bold shadow-lg hover:bg-emerald-500 active:scale-95">Registrieren</button>
     </div>
+    <div class="mt-3 flex flex-wrap justify-between items-center gap-2 text-xs">
+      <button type="button" onclick="resetPasswordEmail()" class="text-cyan-400 hover:text-cyan-300 underline cursor-pointer">🔑 Passwort vergessen?</button>
+      <button type="button" onclick="resendVerificationEmail()" class="text-amber-400 hover:text-amber-300 underline cursor-pointer">📧 Bestätigungs-Link erneut senden</button>
+    </div>
     <div class="mt-4 pt-4 border-t border-zinc-800 flex justify-between items-center text-xs text-zinc-400">
       <span class="text-zinc-500">🔒 Nur 1 Account pro Gerät &amp; E-Mail</span>
       <span class="text-zinc-600">•</span>
@@ -865,8 +869,18 @@ function renderLobbyGrid() {
 
 VIEWS.lobby = () => `
   <div class="space-y-4">
+    <!-- Live-Wett-Ticker -->
+    <div class="glass rounded-xl px-3 py-2 border border-cyan-500/30 bg-zinc-950/70 flex items-center gap-2.5 overflow-hidden">
+      <span class="shrink-0 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse">● LIVE WINS</span>
+      <div class="overflow-hidden flex-1 min-w-0">
+        <div id="lobby_live_ticker" class="ticker-track text-xs text-zinc-300">
+          <span>🎰 Lade aktuelle Gewinne...</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Quick Action Hero Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <button onclick="sfx.click();show('slots');setTimeout(()=>openSlot('globalpot'),60)" class="jackpot-card rounded-2xl p-4 text-left hover:scale-[1.01] transition cursor-pointer">
         <div class="text-[10px] font-black uppercase text-yellow-400">🏆 Echter Global Pot Slot</div>
         <div class="text-lg font-black text-white mt-0.5">Global Pot Jagd</div>
@@ -882,21 +896,80 @@ VIEWS.lobby = () => `
         <div class="text-lg font-black text-white mt-0.5">Boni &amp; Missionen</div>
         <div class="text-xs text-zinc-300 mt-1">Daily-Streak, Stunden-Bonus &amp; Tagesmissionen abholen.</div>
       </button>
+      <button onclick="sfx.click();claimHourlyDrop()" class="glass rounded-2xl p-4 text-left border border-amber-400/50 bg-gradient-to-br from-amber-950/30 via-zinc-900 to-orange-950/20 hover:border-amber-300 transition cursor-pointer">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[10px] font-black uppercase text-amber-300">⚡ Stündlicher Mini-Drop</span>
+          <span id="mini_drop_cd" class="text-[10px] font-mono text-amber-200 bg-amber-500/15 px-1.5 py-0.5 rounded">--:--</span>
+        </div>
+        <div class="text-lg font-black text-white mt-0.5">500 – 10.000 FC</div>
+        <div class="text-xs text-zinc-300 mt-1">Alle 60 Min. Event-Drop abholen (5% Mega-Chance)!</div>
+      </button>
     </div>
 
     <!-- Search & Category Tabs -->
-    <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-      <div id="lobby_tabs" class="flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width:none"></div>
-      <div class="flex gap-2 items-center">
-        <button onclick="sfx.click();startSiteTutorial()" class="px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-300 text-xs font-bold whitespace-nowrap transition">🎓 Tutorial</button>
-        <button onclick="sfx.click();show('odds')" class="px-3 py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-300 text-xs font-bold whitespace-nowrap transition">📊 Chancen &amp; Quoten</button>
-        <input id="lobby_search" value="${esc(lobbySearch)}" oninput="lobbySearch=this.value;renderLobbyGrid()" placeholder="🔍 Spiel suchen (z.B. Crash, Kisten, Poker)..." class="inp text-xs py-2 px-3 sm:w-56">
+    <div class="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+      <div id="lobby_tabs" class="flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width:none;-webkit-overflow-scrolling:touch"></div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <button onclick="sfx.click();startSiteTutorial()" class="px-3 py-2 min-h-[40px] rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-300 text-xs font-bold whitespace-nowrap transition">🎓 Tutorial</button>
+        <button onclick="sfx.click();show('odds')" class="px-3 py-2 min-h-[40px] rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-300 text-xs font-bold whitespace-nowrap transition">📊 Quoten</button>
+        <input id="lobby_search" value="${esc(lobbySearch)}" oninput="lobbySearch=this.value;renderLobbyGrid()" placeholder="🔍 Spiel suchen (z.B. Crash, Poker)..." class="inp text-xs py-2 px-3 flex-1 min-w-[160px] sm:w-56">
       </div>
     </div>
 
     <div id="lobby_grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
   </div>`
-PAGEINIT.lobby = () => renderLobbyGrid()
+
+let lobbyTickerTimer = null, miniDropTimer = null
+async function loadLobbyLiveTicker() {
+  const el = $('lobby_live_ticker')
+  if (!el) return
+  try {
+    const { data } = await sb.rpc('get_live_wins_ticker')
+    const rows = Array.isArray(data) ? data : []
+    if (!rows.length) {
+      el.innerHTML = '<span>🏆 Noch keine aktuellen Gewinne — starte jetzt eine Runde!</span>'
+      return
+    }
+    const items = rows.map(r => {
+      const mult = r.bet > 0 ? (Number(r.payout) / Number(r.bet)).toFixed(2) : '1.00'
+      return `<span class="inline-flex items-center gap-1.5"><b class="text-cyan-300">${esc(r.username)}</b> <span class="text-zinc-400">in ${esc(r.game)}</span> <b class="text-emerald-400">+${Number(r.payout).toLocaleString('de-DE')} FC</b> <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">${mult}×</span></span>`
+    }).join('<span class="text-zinc-700">•</span>')
+    el.innerHTML = items + '<span class="text-zinc-700">•</span>' + items
+  } catch (_) {}
+}
+function startMiniDropClock() {
+  if (miniDropTimer) clearInterval(miniDropTimer)
+  const tick = () => {
+    const el = $('mini_drop_cd')
+    if (!el) return
+    const now = new Date()
+    const remSec = 3600 - (now.getMinutes() * 60 + now.getSeconds())
+    const m = String(Math.floor(remSec / 60)).padStart(2, '0')
+    const s = String(remSec % 60).padStart(2, '0')
+    el.textContent = `⏳ ${m}:${s}`
+  }
+  tick()
+  miniDropTimer = setInterval(tick, 1000)
+}
+async function claimHourlyDrop() {
+  sfx.click()
+  const { data, error } = await sb.rpc('claim_hourly_drop')
+  if (error) return toast('⏳ ' + error.message)
+  if (data) {
+    if (data.mega) sfx.bigwin(); else sfx.claim()
+    setBalance(data.balance)
+    toast(data.mega
+      ? `🌟 MEGA-DROP! +${Number(data.reward).toLocaleString('de-DE')} FC gewonnen!`
+      : `⚡ Stündlicher Mini-Drop: +${Number(data.reward).toLocaleString('de-DE')} FC!`)
+  }
+}
+PAGEINIT.lobby = () => {
+  renderLobbyGrid()
+  loadLobbyLiveTicker()
+  startMiniDropClock()
+  if (lobbyTickerTimer) clearInterval(lobbyTickerTimer)
+  lobbyTickerTimer = setInterval(() => { if (current === 'lobby') loadLobbyLiveTicker() }, 25000)
+}
 
 /* ================= CHANCEN & QUOTEN (ALLE SPIELE & SLOTS) ================= */
 let oddsTab = 'all', oddsSearch = '', oddsCustomSlots = []
@@ -7980,18 +8053,70 @@ try {
 $('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click() })
 $('username').addEventListener('keydown', e => { if (e.key === 'Enter') $('password').focus() })
 
+function canonicalizeEmail(raw) {
+  const e = (raw || '').trim().toLowerCase()
+  const parts = e.split('@')
+  if (parts.length !== 2) return e
+  let [local, dom] = parts
+  local = local.split('+')[0]
+  if (dom === 'gmail.com' || dom === 'googlemail.com') {
+    dom = 'gmail.com'
+    local = local.replace(/\./g, '')
+  }
+  return `${local}@${dom}`
+}
+
+async function resetPasswordEmail() {
+  sfx.click()
+  const email = (($('email') || {}).value || '').trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte zuerst deine E-Mail-Adresse oben eingeben!', 'error')
+  if (!fbAuth) return setStatus('Firebase Auth nicht geladen.', 'error')
+  try {
+    await fbAuth.sendPasswordResetEmail(email)
+    sfx.claim()
+    setStatus('🔑 Passwort-Reset-Link wurde an ' + email + ' gesendet! (Auch Spam prüfen)', 'success')
+  } catch (e) {
+    sfx.lose()
+    setStatus('Fehler beim Passwort-Reset: ' + (e.message || e.code), 'error')
+  }
+}
+
+async function resendVerificationEmail() {
+  sfx.click()
+  const email = (($('email') || {}).value || '').trim().toLowerCase()
+  const password = ($('password') || {}).value || ''
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || password.length < 6) {
+    return setStatus('Bitte E-Mail und Passwort eingeben, um den Link erneut zu senden.', 'error')
+  }
+  if (!fbAuth) return setStatus('Firebase Auth nicht geladen.', 'error')
+  try {
+    const cred = await fbAuth.signInWithEmailAndPassword(email, password)
+    await cred.user.reload()
+    if (cred.user.emailVerified) {
+      return setStatus('✅ Diese E-Mail ist bereits bestätigt! Du kannst dich jetzt direkt einloggen.', 'success')
+    }
+    await cred.user.sendEmailVerification()
+    sfx.claim()
+    setStatus('📧 Neuer Bestätigungs-Link wurde an ' + email + ' gesendet!', 'success')
+  } catch (e) {
+    sfx.lose()
+    setStatus('Fehler: ' + (e.message || e.code), 'error')
+  }
+}
+
 async function handleRegister() {
   sfx.click()
   setStatus('Registrierung wird geprüft...')
   const email = (($('email') || {}).value || '').trim().toLowerCase()
+  const canonEmail = canonicalizeEmail(email)
   const username = ($('username').value || '').trim(), password = $('password').value || ''
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte eine gültige E-Mail-Adresse eingeben!', 'error')
-  if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.)/i.test(email)) return setStatus('Wegwerf-E-Mails sind nicht erlaubt!', 'error')
+  if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.)/i.test(email)) return setStatus('Wegwerf-E-Mails sind nicht erlaubt!', 'error')
   if (username.length < 3) return setStatus('Username muss min. 3 Zeichen haben', 'error')
   if (password.length < 6) return setStatus('Passwort muss min. 6 Zeichen haben', 'error')
 
   const devId = getDeviceId()
-  const { error: chkErr } = await sb.rpc('check_device_reg', { dev_id: devId })
+  const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: canonEmail })
   if (chkErr) {
     sfx.lose()
     return setStatus('🚫 ' + chkErr.message, 'error')
@@ -8005,6 +8130,10 @@ async function handleRegister() {
       fbUid = fbCred.user ? fbCred.user.uid : null
       if (fbCred.user) await fbCred.user.sendEmailVerification()
     } catch (fbErr) {
+      if (fbErr.code === 'auth/email-already-in-use') {
+        sfx.lose()
+        return setStatus('🚫 Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".', 'error')
+      }
       sfx.lose()
       return setStatus('Firebase Fehler: ' + (fbErr.message || fbErr.code), 'error')
     }
@@ -8019,7 +8148,7 @@ async function handleRegister() {
     if (data?.user?.id) {
       await sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })
       await sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })
-      await sb.rpc('link_firebase_email', { p_email: email, p_fb_uid: fbUid || '' }).catch(() => {})
+      await sb.rpc('link_firebase_email', { p_email: canonEmail, p_fb_uid: fbUid || '' }).catch(() => {})
     }
     try { await sb.auth.signOut() } catch (_) {}
     sfx.claim()
@@ -8074,7 +8203,7 @@ async function handleLogin() {
 if ($('registerBtn')) $('registerBtn').addEventListener('click', handleRegister)
 if ($('loginBtn')) $('loginBtn').addEventListener('click', handleLogin)
 
-async function logout() { sfx.click(); await sb.auth.signOut(); location.reload() }
+async function logout() { sfx.click(); try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
 
 // Auto session restore on initial page load
 sb.auth.getSession().then(({ data }) => {
