@@ -5738,6 +5738,7 @@ async function loadCompanies() {
         <button onclick="sfx.click();compTab='jobs';loadCompanies()" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${compTab==='jobs'?'bg-emerald-600 text-white shadow':'bg-zinc-800 text-zinc-300 hover:text-white'}">💼 Jobs &amp; Börse (${comps.length})</button>
         <button onclick="sfx.click();compTab='mining';loadCompanies()" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${compTab==='mining'?'bg-cyan-500 text-black shadow':'bg-zinc-800 text-zinc-300 hover:text-white'}">⛏️ Mining &amp; Strom</button>
         <button onclick="sfx.click();compTab='capital';loadCompanies()" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${compTab==='capital'?'bg-amber-500 text-black shadow':'bg-zinc-800 text-zinc-300 hover:text-white'}">🏙️ Immobilien, Anleihen &amp; Forbes</button>
+        <button onclick="sfx.click();compTab='insider';loadCompanies()" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${compTab==='insider'?'bg-purple-600 text-white shadow':'bg-zinc-800 text-zinc-300 hover:text-white'}">🕵️ Insider-Börse</button>
         ${myComps.length ? `<button onclick="sfx.click();activeHqCid=${myComps[0].id};show('company_hq')" class="px-3.5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-yellow-500 to-amber-500 text-black shadow">🏛️ Konzern-HQ (${myComps.length}/5)</button>` : ''}
         ${myComps.length < 5 ? `<button onclick="sfx.click();compTab='found';loadCompanies()" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${compTab==='found'?'bg-yellow-500 text-black shadow':'bg-zinc-800 text-zinc-300 hover:text-white'}">🏗️ Firma gründen (${myComps.length}/5)</button>` : ''}
         <button onclick="sfx.click();compTab='safety';loadCompanies()" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${compTab==='safety'?'bg-cyan-600 text-white shadow':'bg-zinc-800 text-zinc-300 hover:text-white'}">🛡️ Rettungsschirm &amp; Info</button>
@@ -6158,6 +6159,28 @@ async function loadCompanies() {
           </div>
         </div>
       </div>
+    </div>` : '') + (compTab === 'insider' ? `
+    <div class="space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass rounded-2xl p-4 border-2 border-purple-500/50 bg-gradient-to-br from-purple-950/25 via-zinc-900 to-zinc-950 space-y-3">
+          <div class="font-black text-purple-300 text-sm">📜 Echter Insider-Tipp (50.000 FC)</div>
+          <div class="text-xs text-zinc-400">Verrät dir die Top-Boom-Branchen in 20 Minuten, den nächsten Konjunktur-Zyklus und Firmen kurz vor einem Streik!</div>
+          <button onclick="buyInsiderTip()" class="btn bg-purple-600 hover:bg-purple-500 text-white text-xs font-black py-2">🕵️ Insider-Tipp kaufen (50.000 FC)</button>
+          <div id="insider_result" class="text-xs text-zinc-300 space-y-2">${window._lastInsiderHtml || '<span class="text-zinc-500">Noch kein Tipp gekauft.</span>'}</div>
+        </div>
+
+        <div class="glass rounded-2xl p-4 border-2 border-rose-500/40 bg-gradient-to-br from-rose-950/20 via-zinc-900 to-zinc-950 space-y-3">
+          <div class="font-black text-rose-300 text-sm">🗣️ Fake-Gerücht im Live-Ticker streuen (100.000 FC)</div>
+          <div class="text-xs text-zinc-400">Platziere ein anonymes Gerücht im Börsen-Laufband! <b class="text-amber-300">Achtung: 20 % Risiko</b>, dass die Börsenaufsicht dich erwischt (−50.000 FC Strafe)!</div>
+          <select id="rumor_cid" class="inp w-full text-xs">
+            ${comps.map(c => `<option value="${c.id}">${esc(c.icon||'🏢')} ${esc(c.name)}</option>`).join('') || '<option value="">Keine Firmen</option>'}
+          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="spreadFakeRumor('hype')" class="btn bg-emerald-700 hover:bg-emerald-600 text-xs font-black py-2">📈 Übernahme-Hype</button>
+            <button onclick="spreadFakeRumor('panic')" class="btn bg-rose-700 hover:bg-rose-600 text-xs font-black py-2">📉 Insolvenz-Panik</button>
+          </div>
+        </div>
+      </div>
     </div>` : '')
 }
 
@@ -6373,6 +6396,31 @@ async function setPresPolicy() {
   sfx.click()
   const d = await call('president_set_policy', { interest_pct: ip, tax_pct: tp })
   if (d) { sfx.claim(); toast('🏛️ Zentralbank-Politik aktualisiert!'); loadCompanies() }
+}
+async function buyInsiderTip() {
+  sfx.click()
+  const d = await call('buy_insider_tip', {})
+  if (!d) return
+  sfx.win(); setBalance(d.balance)
+  const fHtml = (d.forecast || []).map(f => {
+    const iv = INDUSTRIES[f.industry] || { icon: '📦', name: f.industry }
+    return `<div class="flex justify-between p-1.5 rounded bg-black/40 border border-zinc-800"><span>${iv.icon} <b>${iv.name}</b></span><b class="text-emerald-400 font-mono">${f.future_demand}%</b></div>`
+  }).join('')
+  const rHtml = (d.risky || []).length ? d.risky.map(r => `<div class="text-[11px] text-rose-300">⚠️ <b>${esc(r.name)}</b> (Moral ${r.morale_pct}% · Zustand ${r.health_pct}%)</div>`).join('') : '<div class="text-[11px] text-zinc-500">Keine akuten Streik-Kandidaten.</div>'
+  window._lastInsiderHtml = `<div class="space-y-1.5"><div class="font-bold text-amber-300">🔮 Branchen in +20 Min:</div>${fHtml}<div class="font-bold text-cyan-300 mt-2">⏭️ Nächster Zyklus: ${esc(d.next_phase)}</div><div class="font-bold text-rose-300 mt-1">⚡ Streik-Risiko:</div>${rHtml}</div>`
+  if ($('insider_result')) $('insider_result').innerHTML = window._lastInsiderHtml
+  toast('🕵️ Insider-Tipp entschlüsselt!')
+}
+async function spreadFakeRumor(kind) {
+  const cid = Number(($('rumor_cid')||{}).value || 0)
+  if (!cid) return toast('Wähle eine Zielfirma!')
+  sfx.click()
+  const d = await call('spread_fake_rumor', { target_cid: cid, kind })
+  if (!d) return
+  setBalance(d.balance)
+  if (d.busted) { sfx.lose(); toast('🚨 BÖRSENAUFSICHT! Du wurdest erwischt (−50.000 FC Strafe)!') }
+  else { sfx.claim(); toast('🗣️ Gerücht anonym im Live-Ticker gestreut!') }
+  loadCompanies()
 }
 async function leaveAlliance(cid) {
   sfx.click(); const d = await call('alliance_leave', { cid })
