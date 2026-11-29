@@ -8066,6 +8066,17 @@ function canonicalizeEmail(raw) {
   return `${local}@${dom}`
 }
 
+function fbErrText(e) {
+  const c = (e && e.code) || ''
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found') {
+    return 'E-Mail oder Passwort falsch! (Falls du noch keinen Account hast, erst auf "Registrieren" klicken.)'
+  }
+  if (c === 'auth/too-many-requests') return 'Zu viele Versuche! Bitte kurz warten oder "Passwort vergessen?" nutzen.'
+  if (c === 'auth/invalid-email') return 'Ungültige E-Mail-Adresse!'
+  if (c === 'auth/email-already-in-use') return 'Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".'
+  return (e && (e.message || e.code)) || 'Unbekannter Fehler'
+}
+
 async function resetPasswordEmail() {
   sfx.click()
   const email = (($('email') || {}).value || '').trim().toLowerCase()
@@ -8077,7 +8088,7 @@ async function resetPasswordEmail() {
     setStatus('🔑 Passwort-Reset-Link wurde an ' + email + ' gesendet! (Auch Spam prüfen)', 'success')
   } catch (e) {
     sfx.lose()
-    setStatus('Fehler beim Passwort-Reset: ' + (e.message || e.code), 'error')
+    setStatus('Fehler beim Passwort-Reset: ' + fbErrText(e), 'error')
   }
 }
 
@@ -8100,7 +8111,7 @@ async function resendVerificationEmail() {
     setStatus('📧 Neuer Bestätigungs-Link wurde an ' + email + ' gesendet!', 'success')
   } catch (e) {
     sfx.lose()
-    setStatus('Fehler: ' + (e.message || e.code), 'error')
+    setStatus('❌ ' + fbErrText(e), 'error')
   }
 }
 
@@ -8164,6 +8175,7 @@ async function handleLogin() {
   const loginEmail = rawEmail || (username.includes('@') ? username.toLowerCase() : '')
   if ((!loginEmail && !username) || !password) return setStatus('Bitte E-Mail (oder Legacy-Username) und Passwort eingeben', 'error')
 
+  let fbNeedsMigration = false
   if (loginEmail && fbAuth) {
     try {
       const fbCred = await fbAuth.signInWithEmailAndPassword(loginEmail, password)
@@ -8174,8 +8186,12 @@ async function handleLogin() {
         return setStatus('⚠️ Bitte bestätige zuerst deine E-Mail-Adresse! Wir haben den Link erneut an ' + loginEmail + ' gesendet.', 'error')
       }
     } catch (fbErr) {
-      sfx.lose()
-      return setStatus('Firebase Login fehlgeschlagen: ' + (fbErr.message || fbErr.code), 'error')
+      if (fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/user-not-found') {
+        fbNeedsMigration = true
+      } else {
+        sfx.lose()
+        return setStatus('❌ ' + fbErrText(fbErr), 'error')
+      }
     }
   }
 
@@ -8186,8 +8202,18 @@ async function handleLogin() {
   const { data, error } = res
   if (error) {
     sfx.lose()
-    setStatus('Login fehlgeschlagen: ' + error.message, 'error')
+    setStatus('❌ ' + (fbNeedsMigration ? 'E-Mail oder Passwort falsch! (Falls du neu bist, erst auf "Registrieren" klicken.)' : error.message), 'error')
   } else if (data && data.session) {
+    if (fbNeedsMigration && loginEmail && fbAuth) {
+      try {
+        const fbCred = await fbAuth.createUserWithEmailAndPassword(loginEmail, password)
+        if (fbCred.user) {
+          await fbCred.user.sendEmailVerification().catch(() => {})
+          await sb.rpc('link_firebase_email', { p_email: canonicalizeEmail(loginEmail), p_fb_uid: fbCred.user.uid }).catch(() => {})
+          toast('📧 Account mit Firebase verknüpft! Bitte E-Mail-Postfach bestätigen.')
+        }
+      } catch (_) {}
+    }
     if (data.user?.id) {
       sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password }).catch(() => {})
       sb.rpc('record_device_login', { dev_id: getDeviceId() }).catch(() => {})
