@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/svg+xml" href="icon.svg" />
 <link rel="apple-touch-icon" href="icon.svg" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://acceptable.a-ads.com https://*.a-ads.com https://a-ads.com https://*.aads.com https://aads.com https://gxxblyzjxsagwmgjvhyu.supabase.co wss://gxxblyzjxsagwmgjvhyu.supabase.co data: blob:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://acceptable.a-ads.com https://*.a-ads.com https://a-ads.com https://*.aads.com https://aads.com https://*.highperformanceformat.com https://*.effectivegatecpm.com https://*.adsterra.com https://gxxblyzjxsagwmgjvhyu.supabase.co wss://gxxblyzjxsagwmgjvhyu.supabase.co data: blob:;">
 <title>Future Gambling - NextGen Gaming</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
@@ -213,6 +213,7 @@
       </div>
       <button id="testRefillBtn" onclick="testRefill(100000)" class="hidden btn bg-cyan-700 hover:bg-cyan-600 text-white font-bold col-span-2 text-xs" style="padding:.45rem">🧪 +100.000 Test-Coins</button>
       <button onclick="claimDaily()" class="btn bg-yellow-500 text-black col-span-2" style="padding:.5rem">🎁 Daily abholen</button>
+      <button onclick="show('support')" class="btn bg-indigo-600 hover:bg-indigo-500 text-white col-span-2 text-xs font-bold" style="padding:.4rem">🎫 Call Admin / Support</button>
       <button onclick="logout()" class="btn bg-zinc-800" style="padding:.4rem;font-size:.8rem">Logout</button>
       <button onclick="delMe()" class="btn bg-zinc-900 text-zinc-500 hover:text-red-400" style="padding:.4rem;font-size:.7rem">Konto löschen</button>
     </div>
@@ -244,6 +245,7 @@
       <div id="gameGuideWrap" class="mb-4"></div>
       <div id="view" class="glass rounded-2xl p-4 md:p-6"></div>
       <div id="msg" class="mt-5 text-center text-xl font-bold min-h-[2rem]"></div>
+      <div id="share_win_wrap" class="mt-2 flex justify-center hidden"></div>
       <div id="hist" class="mt-6 space-y-1 text-sm"></div>
     </div>
   </main>
@@ -260,6 +262,8 @@
     </div>
   </div>
   <!-- END AADS AD UNIT 2463685 -->
+  <!-- ADSTERRA SLOT (Paste your Adsterra Banner invoke.js URL into ADSTERRA_SCRIPT_URL in JS) -->
+  <div id="adsterra_wrap" class="mt-2 flex justify-center"></div>
 </footer>
 
 <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 glass rounded-xl px-5 py-3 text-sm hidden z-50"></div>
@@ -365,6 +369,7 @@ const I18N_GAMES_EN = {
   shop: { name: 'Shop & Profile', desc: 'Buy avatars, name colors, and titles.' },
   earn: { name: 'Earn Coins', desc: 'Daily streak, hourly bonus, and mini-games.' },
   chat: { name: 'Chat', desc: 'Live chat with all players.' },
+  support: { name: 'Support & Call Admin', desc: 'Open a live support ticket or call an Admin for instant help.' },
   board: { name: 'Leaderboard', desc: 'The richest and most active players.' },
   admin: { name: 'Admin God-Mode', desc: 'Master Control: odds, server rigging, jackpot, player tools.' }
 }
@@ -477,13 +482,50 @@ const I18N_EXACT = {
   'Zurück': 'Back',
   'Bestätigen': 'Confirm',
   'Abbrechen': 'Cancel',
-  '🤝 Freunde einladen (+5.000 FC pro Freund!)': '🤝 Invite Friends (+5,000 FC per friend!)',
-  'Dein Freund bekommt +2.500 FC Startbonus und du bekommst +5.000 FC!': 'Your friend gets +2,500 FC welcome bonus and you get +5,000 FC!',
+  '🤝 Freunde einladen (+25.000 FC pro Freund!)': '🤝 Invite Friends (+25,000 FC per friend!)',
+  'Dein Freund bekommt +10.000 FC Startbonus und du bekommst +25.000 FC!': 'Your friend gets +10,000 FC welcome bonus and you get +25,000 FC!',
   '🔗 Einladungs-Link kopieren': '🔗 Copy Invite Link',
   'Code einlösen': 'Redeem Code',
-  '📧 E-Mail-Verifizierung & Migration (+10.000 FC)': '📧 Email Verification & Migration (+10,000 FC)',
-  'Bestätige deine echte E-Mail-Adresse über Firebase und sichere dir einmalig +10.000 FC!': 'Verify your real email address via Firebase and claim a one-time +10,000 FC bonus!',
-  '🎁 +10.000 FC E-Mail-Bonus abholen': '🎁 Claim +10,000 FC Email Bonus'
+  '📧 E-Mail-Verifizierung & Migration (+25.000 FC)': '📧 Email Verification & Migration (+25,000 FC)',
+  'Bestätige deine echte E-Mail-Adresse über Firebase und sichere dir einmalig +25.000 FC!': 'Verify your real email address via Firebase and claim a one-time +25,000 FC bonus!',
+  '🎁 +25.000 FC E-Mail-Bonus abholen': '🎁 Claim +25,000 FC Email Bonus',
+  'Lade': 'Loading',
+  'Lade...': 'Loading...',
+  'Aktueller Kontostand': 'Current Balance',
+  'Tresor-Guthaben': 'Vault Balance',
+  'Einzahlen': 'Deposit',
+  'Abheben': 'Withdraw',
+  'Alle': 'All',
+  'Öffnen': 'Open',
+  'Aussteigen': 'Cash Out',
+  'Cashout': 'Cashout',
+  'Ziehen': 'Hit',
+  'Halten': 'Stand',
+  'Verdoppeln': 'Double',
+  'Neues Spiel': 'New Game',
+  'Nochmal spielen': 'Play Again',
+  'Verlauf': 'History',
+  'Rangliste': 'Leaderboard',
+  'Einstellungen': 'Settings',
+  'Statistiken': 'Statistics',
+  'Erfolge': 'Achievements',
+  'Belohnung': 'Reward',
+  'Preis': 'Price',
+  'Besitzer': 'Owner',
+  'Mitglieder': 'Members',
+  'Beitreten': 'Join',
+  'Erstellen': 'Create',
+  'Verlassen': 'Leave',
+  'Löschen': 'Delete',
+  'Aktualisieren': 'Refresh',
+  'Suchen...': 'Search...',
+  'Keine Daten': 'No data',
+  'Freigeschaltet': 'Unlocked',
+  'Gesperrt': 'Locked',
+  'Aktiv': 'Active',
+  'Inaktiv': 'Inactive',
+  'Coins verschenken': 'Gift Coins',
+  '🎁 Coins verschenken': '🎁 Gift Coins'
 }
 
 const I18N_PHRASES = [
@@ -499,9 +541,56 @@ const I18N_PHRASES = [
   ['Alle Gewinnchancen, Multiplikatoren', 'All win odds, multipliers'],
   ['Sicheres Sparkonto mit 12h Verlust-Schutz', 'Safe savings vault with 12h loss protection'],
   ['Investiere in deine Freunde!', 'Invest in your friends!'],
-  ['Bronze bis Titan!', 'Bronze to Titan!']
+  ['Bronze bis Titan!', 'Bronze to Titan!'],
+  ['Mindesteinsatz:', 'Min Bet:'],
+  ['Max. Einsatz:', 'Max Bet:'],
+  ['Gewinnchance:', 'Win Chance:'],
+  ['Multiplikator:', 'Multiplier:'],
+  ['Auszahlung:', 'Payout:'],
+  ['Netto-Gewinn:', 'Net Profit:'],
+  ['Gesamt gesetzt:', 'Total Wagered:'],
+  ['Gesamt gewonnen:', 'Total Won:'],
+  ['Gespielte Runden:', 'Rounds Played:'],
+  ['Längste Serie:', 'Longest Streak:'],
+  ['Bester Gewinn:', 'Best Win:'],
+  ['Noch keine ', 'No '],
+  ['Nächster Zyklus in', 'Next cycle in'],
+  ['Verfügbar:', 'Available:'],
+  ['Eingeladen von:', 'Invited by:'],
+  ['Herzlichen Glückwunsch!', 'Congratulations!'],
+  ['Leider verloren', 'Lost this round'],
+  ['Nicht genug Coins', 'Not enough coins'],
+  ['Bitte erst einloggen', 'Please log in first'],
+  ['Wird geladen...', 'Loading...'],
+  ['Lade ', 'Loading '],
+  ['abholen', 'claim'],
+  ['Abholen', 'Claim'],
+  ['einzahlen', 'deposit'],
+  ['Einzahlen', 'Deposit'],
+  ['abheben', 'withdraw'],
+  ['Abheben', 'Withdraw'],
+  ['kaufen', 'buy'],
+  ['Kaufen', 'Buy'],
+  ['verkaufen', 'sell'],
+  ['Verkaufen', 'Sell'],
+  ['öffnen', 'open'],
+  ['Öffnen', 'Open'],
+  ['schließen', 'close'],
+  ['Schließen', 'Close'],
+  ['speichern', 'save'],
+  ['Speichern', 'Save'],
+  ['Zurück zur Lobby', 'Back to Lobby'],
+  ['Spieler', 'Player'],
+  ['Guthaben', 'Balance'],
+  ['Einsatz', 'Bet'],
+  ['Gewinn', 'Win'],
+  ['Verlust', 'Loss'],
+  ['Treffer', 'Hits'],
+  ['Fehler:', 'Error:'],
+  ['Erfolg!', 'Success!']
 ]
 
+let _i18nBusy = false, _i18nObs = null
 function trText(str) {
   if (LANG !== 'en' || !str) return str
   const trimmed = str.trim()
@@ -517,18 +606,43 @@ function trText(str) {
 }
 
 function applyLangToDOM(root = document.body) {
-  if (!root || typeof NodeFilter === 'undefined' || typeof document.createTreeWalker !== 'function') return
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
-  let n
-  while ((n = walker.nextNode())) {
-    const p = n.parentElement
-    if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue
-    if (n._deVal === undefined) n._deVal = n.nodeValue
-    n.nodeValue = LANG === 'en' ? trText(n._deVal) : n._deVal
+  if (_i18nBusy || !root || typeof NodeFilter === 'undefined' || typeof document.createTreeWalker !== 'function') return
+  _i18nBusy = true
+  try {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
+    let n
+    while ((n = walker.nextNode())) {
+      const p = n.parentElement
+      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue
+      if (n._deVal === undefined) n._deVal = n.nodeValue
+      const next = LANG === 'en' ? trText(n._deVal) : n._deVal
+      if (n.nodeValue !== next) n.nodeValue = next
+    }
+    root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+      if (el._dePh === undefined) el._dePh = el.getAttribute('placeholder') || ''
+      const nextPh = LANG === 'en' ? trText(el._dePh) : el._dePh
+      if (el.getAttribute('placeholder') !== nextPh) el.setAttribute('placeholder', nextPh)
+    })
+  } finally {
+    _i18nBusy = false
   }
-  root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
-    if (el._dePh === undefined) el._dePh = el.getAttribute('placeholder') || ''
-    el.setAttribute('placeholder', LANG === 'en' ? trText(el._dePh) : el._dePh)
+}
+
+function initI18nObserver() {
+  if (_i18nObs || typeof MutationObserver === 'undefined') return
+  _i18nObs = new MutationObserver(muts => {
+    if (_i18nBusy || LANG !== 'en') return
+    for (const m of muts) {
+      if (m.type === 'childList' && m.addedNodes.length) {
+        for (const nd of m.addedNodes) {
+          if (nd.nodeType === 1) applyLangToDOM(nd)
+        }
+      }
+    }
+  })
+  ;['view', 'msg', 'hist', 'live-banners', 'toast'].forEach(id => {
+    const el = $(id)
+    if (el) _i18nObs.observe(el, { childList: true, subtree: true })
   })
 }
 
@@ -548,6 +662,7 @@ function setLang(l, initOnly = false) {
   if (document.documentElement) document.documentElement.lang = LANG
   updateLangButtons()
   applyLangToDOM(document.body)
+  initI18nObserver()
   if (!initOnly) {
     if (typeof renderNav === 'function' && $('nav')) renderNav()
     if (typeof show === 'function' && $('app') && !$('app').classList.contains('hidden')) show(current)
@@ -823,6 +938,7 @@ const GAMES = {
   shop:     { icon: '🛍️', name: 'Shop & Profil', desc: 'Avatare, Namensfarben und Titel kaufen.', page: true },
   earn:     { icon: '⛏️', name: 'Coins verdienen', desc: 'Daily-Streak, Stunden-Bonus und Mini-Games.', page: true },
   chat:     { icon: '💬', name: 'Chat', desc: 'Live-Chat mit allen Spielern.', page: true },
+  support:  { icon: '🎫', name: 'Support & Admin rufen', desc: 'Öffne ein Live-Ticket oder rufe einen Admin für schnelle Hilfe.', page: true },
   board:    { icon: '🏆', name: 'Leaderboard', desc: 'Die reichsten und aktivsten Spieler.', page: true },
   admin:    { icon: '🛡️', name: 'Admin God-Mode', desc: 'Master Control: Quoten, Server-Rigging, Jackpot, Spieler-Manipulation.', page: true, admin: true }
 }
@@ -834,7 +950,34 @@ function setStatus(text, type = 'info') {
   el.style.color = type === 'error' ? '#fca5a5' : type === 'success' ? '#6ee7b7' : '#d4d4d8'
 }
 function toast(t) { const e = $('toast'); e._deVal = t; e.textContent = trText(t); e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hidden'), 2600) }
-function msg(t, type) { const e = $('msg'); e.textContent = t; e.style.color = type === 'win' ? '#34d399' : type === 'lose' ? '#f87171' : '#a1a1aa' }
+let _lastWinShareText = ''
+function shareLastWin() {
+  sfx.click()
+  if (!_lastWinShareText) return
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(_lastWinShareText).then(() => toast(t('📤 Gewinn + Invite-Link kopiert! Teile ihn auf TikTok/Discord/WhatsApp!', '📤 Win + Invite Link copied! Share it on TikTok/Discord/WhatsApp!'))).catch(() => prompt('Share Win:', _lastWinShareText))
+  } else {
+    prompt('Share Win:', _lastWinShareText)
+  }
+}
+function msg(txt, type) {
+  const e = $('msg'); if (!e) return
+  const out = LANG === 'en' ? trText(txt) : txt
+  e.textContent = out
+  e.style.color = type === 'win' ? '#34d399' : type === 'lose' ? '#f87171' : '#a1a1aa'
+  const sw = $('share_win_wrap')
+  if (sw) {
+    if (type === 'win' && txt && (/\+?\s*[1-9]\d{2,}/.test(txt) || /big|mega|jackpot|gewinn|won/i.test(txt))) {
+      const gInfo = (LANG === 'en' && I18N_GAMES_EN[current]) ? I18N_GAMES_EN[current].name : (GAMES[current]?.name || 'Casino')
+      const refUrl = `${location.origin}${location.pathname}${ME?.username ? '?ref=' + encodeURIComponent(ME.username) : ''}`
+      _lastWinShareText = `🔥 Just hit a big win (${out}) in ${gInfo} on Future Gambling! 🎰 Join with my link for +10,000 FC: ${refUrl}`
+      sw.innerHTML = `<button onclick="shareLastWin()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:brightness-110 text-black text-xs font-black shadow-lg cursor-pointer">📤 ${t('Gewinn teilen (+Invite Link)', 'Share Win (+Invite Link)')}</button>`
+      sw.classList.remove('hidden')
+    } else {
+      sw.classList.add('hidden')
+    }
+  }
+}
 function toggleMenu() { $('sidebar').classList.toggle('-translate-x-full') }
 
 function setBalance(n) {
@@ -980,7 +1123,7 @@ const NAVGROUPS = [
   ['⚡', 'Schnellspiele', ['penalty', 'coinflip', 'dice', 'cyberrace', 'horses', 'bomb', 'darts', 'wheel', 'keno', 'lucky7', 'doors', 'number', 'rps', 'double', 'allin']],
   ['⚔️', 'PvP & Arcade', ['duel', 'chess', 'versus', 'snake', 'typing', 'trivia', 'tetris']],
   ['💎', 'Bank & Wirtschaft', ['vault', 'stocks', 'bank', 'market', 'luxury', 'forbes']],
-  ['🌍', 'Community & Ruhm', ['chat', 'hof', 'board', 'leagues', 'clanhq', 'community', 'court', 'votes', 'friends', 'players', 'feed']],
+  ['🌍', 'Community & Ruhm', ['chat', 'support', 'hof', 'board', 'leagues', 'clanhq', 'community', 'court', 'votes', 'friends', 'players', 'feed']],
   ['👤', 'Konto & Boni', ['inventory', 'earn', 'bp', 'ach', 'shop', 'stats', 'history', 'odds', 'admin']]
 ]
 const navOpen = {}
@@ -3960,6 +4103,137 @@ async function sendChat() {
 }
 async function chatDel(id) { await sb.rpc('chat_delete', { msg_id: id }); loadChat() }
 
+/* ---- Live Admin Support & Ticket System ---- */
+let activeTicketId = null, supportTimer = null
+VIEWS.support = () => `
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="space-y-3">
+      <div class="glass rounded-2xl p-4 border border-indigo-500/40 space-y-2.5">
+        <div class="text-xs font-black uppercase text-indigo-300">🎫 ${t('Neues Ticket / Admin rufen', 'New Ticket / Call Admin')}</div>
+        <select id="sup_cat" class="inp w-full text-xs py-2">
+          <option value="Call Admin">🚨 ${t('Admin rufen (Live-Hilfe)', 'Call Admin (Live Help)')}</option>
+          <option value="Account / Email">📧 ${t('Account & E-Mail Hilfe', 'Account & Email Help')}</option>
+          <option value="Bug Report">🐛 ${t('Bug / Glitch melden', 'Report Bug / Glitch')}</option>
+          <option value="Other">💬 ${t('Sonstiges', 'Other')}</option>
+        </select>
+        <input id="sup_subj" maxlength="100" placeholder="${t('Betreff (kurz)...', 'Subject (short)...')}" class="inp w-full text-xs py-2">
+        <textarea id="sup_msg" rows="3" maxlength="800" placeholder="${t('Beschreibe dein Anliegen...', 'Describe your issue...')}" class="inp w-full text-xs py-2"></textarea>
+        <button onclick="createSupportTicket()" class="btn bg-indigo-600 hover:bg-indigo-500 text-xs font-black">🚨 ${t('Ticket absenden & Admin rufen', 'Send Ticket & Call Admin')}</button>
+      </div>
+      <div class="glass rounded-2xl p-3 border border-zinc-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-black text-zinc-300">📋 ${ROLE === 'admin' ? t('Alle Tickets (Admin)', 'All Tickets (Admin)') : t('Meine Tickets', 'My Tickets')}</span>
+          <button onclick="loadSupportTickets()" class="text-xs text-cyan-400 hover:text-cyan-300">↻</button>
+        </div>
+        <div id="sup_list" class="space-y-1.5 max-h-80 overflow-y-auto text-xs text-zinc-400">Loading...</div>
+      </div>
+    </div>
+    <div class="lg:col-span-2 glass rounded-2xl p-4 border border-zinc-800 flex flex-col min-h-[420px]">
+      <div id="sup_chat_head" class="pb-2.5 mb-2.5 border-b border-zinc-800 flex items-center justify-between gap-2 text-xs">
+        <span class="text-zinc-400">${t('Wähle links ein Ticket oder erstelle ein neues.', 'Select a ticket on the left or create a new one.')}</span>
+      </div>
+      <div id="sup_chat_box" class="flex-1 overflow-y-auto space-y-2 mb-3 text-xs max-h-96 pr-1"></div>
+      <div class="flex gap-2">
+        <input id="sup_reply_in" maxlength="800" placeholder="${t('Nachricht an Support/Admin...', 'Message support/admin...')}" class="inp flex-1 min-w-0 text-xs py-2" onkeydown="if(event.key==='Enter')sendSupportMsg()">
+        <button onclick="sendSupportMsg()" class="btn bg-emerald-600 hover:bg-emerald-500 text-xs font-black px-4" style="width:auto">${t('Senden', 'Send')}</button>
+      </div>
+    </div>
+  </div>`
+
+PAGEINIT.support = () => {
+  loadSupportTickets()
+  if (supportTimer) clearInterval(supportTimer)
+  supportTimer = setInterval(() => {
+    if (current !== 'support') { clearInterval(supportTimer); return }
+    loadSupportTickets(true)
+    if (activeTicketId) loadSupportMessages(activeTicketId, true)
+  }, 3500)
+}
+
+async function createSupportTicket() {
+  sfx.click()
+  const p_cat = ($('sup_cat') || {}).value || 'Call Admin'
+  const p_subj = (($('sup_subj') || {}).value || '').trim()
+  const p_msg = (($('sup_msg') || {}).value || '').trim()
+  if (p_subj.length < 2 || p_msg.length < 2) return toast(t('Bitte Betreff und Nachricht eingeben!', 'Please enter a subject and message!'))
+  const { data, error } = await sb.rpc('create_support_ticket', { p_cat, p_subj, p_msg })
+  if (error) return toast('❌ ' + error.message)
+  if ($('sup_subj')) $('sup_subj').value = ''
+  if ($('sup_msg')) $('sup_msg').value = ''
+  sfx.claim()
+  toast(t('🎫 Ticket gesendet! Admin wurde benachrichtigt.', '🎫 Ticket sent! Admin has been notified.'))
+  activeTicketId = data.ticket_id
+  await loadSupportTickets()
+  await loadSupportMessages(activeTicketId)
+}
+
+async function loadSupportTickets(silent = false) {
+  const el = $('sup_list')
+  if (!el) return
+  const { data, error } = await sb.rpc('list_support_tickets')
+  if (error) { if (!silent) el.textContent = error.message; return }
+  const rows = Array.isArray(data) ? data : []
+  if (!rows.length) { el.innerHTML = `<div class="text-zinc-500 py-3 text-center">${t('Noch keine Tickets.', 'No tickets yet.')}</div>`; return }
+  el.innerHTML = rows.map(tk => {
+    const badge = tk.status === 'closed' ? 'bg-zinc-800 text-zinc-400' : tk.status === 'replied' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+    return `<button onclick="openSupportTicket(${tk.id})" class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${activeTicketId === tk.id ? 'border-cyan-400 bg-cyan-950/30' : 'border-zinc-800 bg-zinc-900/70 hover:bg-zinc-800'}">
+      <div class="flex items-center justify-between gap-1 mb-0.5">
+        <span class="font-bold text-white truncate">${esc(tk.subject)}</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${badge}">${esc(tk.status)}</span>
+      </div>
+      <div class="text-[10px] text-zinc-400 flex justify-between"><span>${esc(tk.category)} · ${esc(tk.username)}</span><span>#${tk.id}</span></div>
+    </button>`
+  }).join('')
+}
+
+async function openSupportTicket(id) {
+  sfx.click()
+  activeTicketId = id
+  await loadSupportTickets(true)
+  await loadSupportMessages(id)
+}
+
+async function loadSupportMessages(id, silent = false) {
+  const box = $('sup_chat_box'), head = $('sup_chat_head')
+  if (!box) return
+  const { data, error } = await sb.rpc('get_support_messages', { p_tid: id })
+  if (error) { if (!silent) toast('❌ ' + error.message); return }
+  if (head) {
+    head.innerHTML = `<span class="font-black text-white">🎫 Ticket #${id}</span>
+      <button onclick="closeSupportTicket(${id})" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-rose-700 text-[11px] font-bold text-zinc-300 hover:text-white cursor-pointer">✕ ${t('Schließen', 'Close Ticket')}</button>`
+  }
+  const rows = Array.isArray(data) ? data : []
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60
+  box.innerHTML = rows.map(m => `
+    <div class="p-2.5 rounded-xl ${m.is_admin ? 'bg-purple-950/40 border border-purple-500/40 ml-4' : 'bg-zinc-900/90 border border-zinc-800 mr-4'}">
+      <div class="flex items-center justify-between text-[10px] mb-1">
+        <b class="${m.is_admin ? 'text-purple-300' : 'text-cyan-300'}">${m.is_admin ? '🛡️ ADMIN · ' : ''}${esc(m.sender_name)}</b>
+        <span class="text-zinc-500">${new Date(m.created_at).toLocaleTimeString()}</span>
+      </div>
+      <div class="text-zinc-200 whitespace-pre-wrap break-words">${esc(m.body)}</div>
+    </div>`).join('')
+  if (atBottom || !silent) box.scrollTop = box.scrollHeight
+}
+
+async function sendSupportMsg() {
+  if (!activeTicketId) return toast(t('Bitte zuerst ein Ticket auswählen!', 'Please select a ticket first!'))
+  const inp = $('sup_reply_in'), body = (inp && inp.value || '').trim()
+  if (!body) return
+  sfx.click()
+  const { error } = await sb.rpc('send_support_message', { p_tid: activeTicketId, p_body: body })
+  if (error) return toast('❌ ' + error.message)
+  inp.value = ''
+  await loadSupportMessages(activeTicketId)
+}
+
+async function closeSupportTicket(id) {
+  sfx.click()
+  const { error } = await sb.rpc('close_support_ticket', { p_tid: id })
+  if (error) return toast('❌ ' + error.message)
+  toast(t('Ticket geschlossen.', 'Ticket closed.'))
+  loadSupportTickets()
+}
+
 let SEASON_BADGES = {}
 async function loadSeasonBadges() {
   const d = await call('hall_of_fame', {})
@@ -4003,8 +4277,8 @@ VIEWS.earn = () => `
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
     <div class="glass rounded-2xl p-4 border border-cyan-500/40 bg-cyan-950/15 space-y-2.5">
-      <div class="text-xs font-black uppercase text-cyan-300">🤝 Freunde einladen (+5.000 FC pro Freund!)</div>
-      <div class="text-xs text-zinc-400">Dein Freund bekommt +2.500 FC Startbonus und du bekommst +5.000 FC!</div>
+      <div class="text-xs font-black uppercase text-cyan-300">🤝 Freunde einladen (+25.000 FC pro Freund!)</div>
+      <div class="text-xs text-zinc-400">Dein Freund bekommt +10.000 FC Startbonus und du bekommst +25.000 FC!</div>
       <div class="flex items-center justify-between text-xs bg-black/40 border border-zinc-800 rounded-xl px-3 py-2">
         <span class="text-zinc-400">Eingeladen / Invited:</span>
         <b id="earn_ref_cnt" class="text-emerald-300 font-mono">0</b>
@@ -4016,10 +4290,10 @@ VIEWS.earn = () => `
       </div>
     </div>
     <div class="glass rounded-2xl p-4 border border-purple-500/40 bg-purple-950/15 space-y-2.5">
-      <div class="text-xs font-black uppercase text-purple-300">📧 E-Mail-Verifizierung &amp; Migration (+10.000 FC)</div>
-      <div class="text-xs text-zinc-400">Bestätige deine echte E-Mail-Adresse über Firebase und sichere dir einmalig +10.000 FC!</div>
+      <div class="text-xs font-black uppercase text-purple-300">📧 E-Mail-Verifizierung &amp; Migration (+25.000 FC)</div>
+      <div class="text-xs text-zinc-400">Bestätige deine echte E-Mail-Adresse über Firebase und sichere dir einmalig +25.000 FC!</div>
       <div id="earn_email_status" class="text-xs font-bold text-zinc-300 bg-black/40 border border-zinc-800 rounded-xl px-3 py-2">...</div>
-      <button id="earn_email_btn" onclick="claimEmailBonusNow()" class="btn bg-purple-600 hover:bg-purple-500 text-white text-xs font-black">🎁 +10.000 FC E-Mail-Bonus abholen</button>
+      <button id="earn_email_btn" onclick="claimEmailBonusNow()" class="btn bg-purple-600 hover:bg-purple-500 text-white text-xs font-black">🎁 +25.000 FC E-Mail-Bonus abholen</button>
     </div>
   </div>
 
@@ -4094,7 +4368,7 @@ async function renderEarnRefAndEmail() {
   const st = $('earn_email_status'), btn = $('earn_email_btn')
   if (!st || !btn) return
   if (ME && ME.email_bonus_claimed) {
-    st.textContent = t('✅ E-Mail verifiziert & +10.000 FC abgeholt!', '✅ Email verified & +10,000 FC claimed!')
+    st.textContent = t('✅ E-Mail verifiziert & +25.000 FC abgeholt!', '✅ Email verified & +25,000 FC claimed!')
     btn.disabled = true
     btn.className = 'btn bg-zinc-800 text-zinc-500 text-xs font-black'
     return
@@ -4104,7 +4378,7 @@ async function renderEarnRefAndEmail() {
     try { await u.reload() } catch (_) {}
     if (u.emailVerified) {
       st.textContent = `✅ ${esc(u.email)} (${t('Bereit zum Abholen!', 'Ready to claim!')})`
-      btn.textContent = t('🎁 +10.000 FC E-Mail-Bonus abholen', '🎁 Claim +10,000 FC Email Bonus')
+      btn.textContent = t('🎁 +25.000 FC E-Mail-Bonus abholen', '🎁 Claim +25,000 FC Email Bonus')
     } else {
       st.textContent = `⏳ ${esc(u.email)} (${t('Noch nicht bestätigt', 'Not verified yet')})`
       btn.textContent = t('📧 Bestätigungs-Link senden / Prüfen', '📧 Send Verification Link / Check')
@@ -8712,6 +8986,12 @@ try {
   const refP = new URLSearchParams(location.search).get('ref')
   if (refP && refP.trim().length >= 3) localStorage.setItem('fg_pending_ref', refP.trim())
 } catch (_) {}
+// Adsterra Banner Integration: paste your Adsterra 728x90 / 320x50 invoke.js URL below
+const ADSTERRA_SCRIPT_URL = ''
+if (ADSTERRA_SCRIPT_URL && $('adsterra_wrap')) {
+  const s = document.createElement('script'); s.async = true; s.src = ADSTERRA_SCRIPT_URL; $('adsterra_wrap').appendChild(s)
+}
+
 setLang(LANG, true)
 
 async function logout() { sfx.click(); try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
