@@ -3797,10 +3797,10 @@ async function claimGoal() { sfx.click(); const d = await call('goal_claim', {})
 async function createClan() {
   const n = ($('cn-name')||{}).value.trim(), t = ($('cn-tag')||{}).value.trim()
   if (!n || !t) return toast('Name & Tag eingeben!')
-  sfx.click(); const d = await call('clan_create', { cname: n, ctag: t }); if (d) { sfx.claim(); toast('🏰 Clan gegründet!'); loadCommunity(); if (current==='clanhq') loadClanHq() }
+  sfx.click(); const d = await call('clan_create', { cname: n, ctag: t }); if (d) { sfx.claim(); if (d.balance !== undefined) setBalance(d.balance); toast('🏰 Clan gegründet!'); if (current==='clanhq') { loadClanHq(); loadClanRaids() } else loadCommunity() }
 }
-async function joinClan(cid) { sfx.click(); const d = await call('clan_join', { cid }); if (d) { sfx.claim(); toast('🏰 Beigetreten!'); if (current==='clanhq') loadClanHq(); else loadCommunity() } }
-async function leaveClan() { if (!confirm('Clan wirklich verlassen?')) return; sfx.click(); const d = await call('clan_leave', {}); if (d) { toast('🚪 Clan verlassen'); if (current==='clanhq') loadClanHq(); else loadCommunity() } }
+async function joinClan(cid) { sfx.click(); const d = await call('clan_join_v2', { cid }); if (d) { sfx.claim(); toast('🏰 Beigetreten!'); if (current==='clanhq') { loadClanHq(); loadClanRaids() } else loadCommunity() } }
+async function leaveClan() { if (!confirm('Clan wirklich verlassen?')) return; sfx.click(); const d = await call('clan_leave_v2', {}); if (d) { toast('🚪 Clan verlassen'); if (current==='clanhq') { loadClanHq(); loadClanRaids() } else loadCommunity() } }
 async function lotBuy(n) { const d = await call('lottery_buy', { cnt: n }); if (d) { sfx.bet(); setBalance(d.balance); toast('🎟️ Tickets gekauft!'); loadCommunity() } }
 
 VIEWS.feed = () => '<div id="fbox" class="text-zinc-400">Lade...</div>'
