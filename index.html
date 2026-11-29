@@ -476,7 +476,14 @@ const I18N_EXACT = {
   'Runden': 'Rounds',
   'Zurück': 'Back',
   'Bestätigen': 'Confirm',
-  'Abbrechen': 'Cancel'
+  'Abbrechen': 'Cancel',
+  '🤝 Freunde einladen (+5.000 FC pro Freund!)': '🤝 Invite Friends (+5,000 FC per friend!)',
+  'Dein Freund bekommt +2.500 FC Startbonus und du bekommst +5.000 FC!': 'Your friend gets +2,500 FC welcome bonus and you get +5,000 FC!',
+  '🔗 Einladungs-Link kopieren': '🔗 Copy Invite Link',
+  'Code einlösen': 'Redeem Code',
+  '📧 E-Mail-Verifizierung & Migration (+10.000 FC)': '📧 Email Verification & Migration (+10,000 FC)',
+  'Bestätige deine echte E-Mail-Adresse über Firebase und sichere dir einmalig +10.000 FC!': 'Verify your real email address via Firebase and claim a one-time +10,000 FC bonus!',
+  '🎁 +10.000 FC E-Mail-Bonus abholen': '🎁 Claim +10,000 FC Email Bonus'
 }
 
 const I18N_PHRASES = [
@@ -892,6 +899,15 @@ async function loadProfile() {
   checkAnnouncement()
   loadSeasonBadges()
   initBigWinsTicker()
+  try {
+    const pendRef = localStorage.getItem('fg_pending_ref')
+    if (pendRef && !data.referred_by && pendRef.toLowerCase() !== (data.username || '').toLowerCase()) {
+      sb.rpc('claim_referral', { ref_username: pendRef }).then(({ data: rd }) => {
+        localStorage.removeItem('fg_pending_ref')
+        if (rd && rd.ok) { setBalance(rd.balance); ME.referred_by = rd.referrer; toast(`🎉 +${Number(rd.reward).toLocaleString('de-DE')} FC (${t('eingeladen von', 'invited by')} ${rd.referrer})!`) }
+      }).catch(() => {})
+    }
+  } catch (_) {}
 }
 
 async function testRefill(amt = 100000) {
@@ -3985,6 +4001,28 @@ VIEWS.earn = () => `
     </div>
   </div>
 
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+    <div class="glass rounded-2xl p-4 border border-cyan-500/40 bg-cyan-950/15 space-y-2.5">
+      <div class="text-xs font-black uppercase text-cyan-300">🤝 Freunde einladen (+5.000 FC pro Freund!)</div>
+      <div class="text-xs text-zinc-400">Dein Freund bekommt +2.500 FC Startbonus und du bekommst +5.000 FC!</div>
+      <div class="flex items-center justify-between text-xs bg-black/40 border border-zinc-800 rounded-xl px-3 py-2">
+        <span class="text-zinc-400">Eingeladen / Invited:</span>
+        <b id="earn_ref_cnt" class="text-emerald-300 font-mono">0</b>
+      </div>
+      <button onclick="copyInviteLink()" class="btn bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black">🔗 Einladungs-Link kopieren</button>
+      <div id="earn_ref_redeem" class="flex gap-1.5 pt-1">
+        <input id="ref_code_in" placeholder="Ref Username..." class="inp text-xs py-1.5 px-2.5 flex-1 min-w-0">
+        <button onclick="redeemManualRef()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1.5" style="width:auto">Code einlösen</button>
+      </div>
+    </div>
+    <div class="glass rounded-2xl p-4 border border-purple-500/40 bg-purple-950/15 space-y-2.5">
+      <div class="text-xs font-black uppercase text-purple-300">📧 E-Mail-Verifizierung &amp; Migration (+10.000 FC)</div>
+      <div class="text-xs text-zinc-400">Bestätige deine echte E-Mail-Adresse über Firebase und sichere dir einmalig +10.000 FC!</div>
+      <div id="earn_email_status" class="text-xs font-bold text-zinc-300 bg-black/40 border border-zinc-800 rounded-xl px-3 py-2">...</div>
+      <button id="earn_email_btn" onclick="claimEmailBonusNow()" class="btn bg-purple-600 hover:bg-purple-500 text-white text-xs font-black">🎁 +10.000 FC E-Mail-Bonus abholen</button>
+    </div>
+  </div>
+
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
     <div class="glass rounded-xl p-4"><b>👆 Klick-Challenge</b><div class="text-xs text-zinc-400 mb-3">10 Sekunden so oft klicken wie möglich – bis 40 Coins.</div><button id="clickbtn" class="btn bg-emerald-600" onclick="clickGame()">Start</button></div>
     <div class="glass rounded-xl p-4"><b>⚡ Reaktionstest</b><div class="text-xs text-zinc-400 mb-3">Klick, sobald der Button grün wird – bis 40 Coins.</div><button id="reactbtn" class="btn bg-zinc-700" onclick="reactGame()">Start</button></div>
@@ -3998,6 +4036,85 @@ async function claimEmergencyRescue() {
   if (data) { sfx.claim(); setBalance(data.balance); toast('🆘 Rettungsschirm: +' + Number(data.reward).toLocaleString('de-DE') + ' FC!') }
 }
 
+function copyInviteLink() {
+  sfx.click()
+  if (!ME || !ME.username) return
+  const url = `${location.origin}${location.pathname}?ref=${encodeURIComponent(ME.username)}`
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => toast(t('🔗 Einladungs-Link kopiert: ', '🔗 Invite link copied: ') + url)).catch(() => prompt('Invite Link:', url))
+  } else {
+    prompt('Invite Link:', url)
+  }
+}
+
+async function redeemManualRef() {
+  sfx.click()
+  const code = (($('ref_code_in') || {}).value || '').trim()
+  if (!code) return toast(t('Bitte Username eingeben!', 'Please enter a username!'))
+  const { data, error } = await sb.rpc('claim_referral', { ref_username: code })
+  if (error) return toast('❌ ' + error.message)
+  if (data && data.ok) {
+    sfx.bigwin()
+    setBalance(data.balance)
+    if (ME) ME.referred_by = data.referrer
+    toast(`🎉 +${Number(data.reward).toLocaleString('de-DE')} FC (${t('eingeladen von', 'invited by')} ${data.referrer})!`)
+    renderEarnRefAndEmail()
+  } else if (data && data.msg) {
+    toast('❌ ' + data.msg)
+  }
+}
+
+async function claimEmailBonusNow() {
+  sfx.click()
+  if (!fbAuth || !fbAuth.currentUser) {
+    return toast(t('Bitte einmal mit deiner echten E-Mail einloggen, um zu verifizieren!', 'Please log in once with your real email to verify!'))
+  }
+  try { await fbAuth.currentUser.reload() } catch (_) {}
+  const u = fbAuth.currentUser
+  if (!u.emailVerified) {
+    try { await u.sendEmailVerification() } catch (_) {}
+    return toast(t('📧 Bestätigungs-Link gesendet! Bitte Link in deiner E-Mail anklicken und danach hier abholen.', '📧 Verification link sent! Click the link in your email, then claim here.'))
+  }
+  const { data, error } = await sb.rpc('claim_email_verify_bonus', { p_email: canonicalizeEmail(u.email), p_fb_uid: u.uid })
+  if (error) return toast('❌ ' + error.message)
+  if (data && data.ok) {
+    sfx.bigwin()
+    setBalance(data.balance)
+    if (ME) ME.email_bonus_claimed = true
+    toast(`🎉 +${Number(data.reward).toLocaleString('de-DE')} FC ${t('E-Mail-Bonus erhalten!', 'Email Bonus claimed!')}`)
+    renderEarnRefAndEmail()
+  }
+}
+
+async function renderEarnRefAndEmail() {
+  if ($('earn_ref_cnt') && ME) $('earn_ref_cnt').textContent = Number(ME.referral_count || 0)
+  if ($('earn_ref_redeem') && ME && ME.referred_by) {
+    $('earn_ref_redeem').innerHTML = `<span class="text-[11px] text-emerald-300">✅ ${t('Eingeladen von', 'Invited by')}: <b>${esc(ME.referred_by)}</b></span>`
+  }
+  const st = $('earn_email_status'), btn = $('earn_email_btn')
+  if (!st || !btn) return
+  if (ME && ME.email_bonus_claimed) {
+    st.textContent = t('✅ E-Mail verifiziert & +10.000 FC abgeholt!', '✅ Email verified & +10,000 FC claimed!')
+    btn.disabled = true
+    btn.className = 'btn bg-zinc-800 text-zinc-500 text-xs font-black'
+    return
+  }
+  const u = fbAuth && fbAuth.currentUser ? fbAuth.currentUser : null
+  if (u) {
+    try { await u.reload() } catch (_) {}
+    if (u.emailVerified) {
+      st.textContent = `✅ ${esc(u.email)} (${t('Bereit zum Abholen!', 'Ready to claim!')})`
+      btn.textContent = t('🎁 +10.000 FC E-Mail-Bonus abholen', '🎁 Claim +10,000 FC Email Bonus')
+    } else {
+      st.textContent = `⏳ ${esc(u.email)} (${t('Noch nicht bestätigt', 'Not verified yet')})`
+      btn.textContent = t('📧 Bestätigungs-Link senden / Prüfen', '📧 Send Verification Link / Check')
+    }
+  } else {
+    st.textContent = t('⚠️ Noch kein Firebase-E-Mail-Login aktiv — mit E-Mail einloggen!', '⚠️ Log in with your real email once to verify & claim!')
+    btn.textContent = t('📧 Status prüfen', '📧 Check Status')
+  }
+}
+
 async function claimHourly() { const { data, error } = await sb.rpc('claim_hourly'); if (error) return toast(error.message); sfx.claim(); setBalance(data.balance); toast('⏰ +' + data.reward + ' Coins') }
 async function mini(kind, score) { const { data, error } = await sb.rpc('claim_mini', { mini_kind: kind, mini_score: score }); if (error) return toast(error.message); sfx.claim(); setBalance(data.balance); toast('🎉 +' + data.reward + ' Coins') }
 function clickGame() { sfx.click(); const b = $('clickbtn'); if (!cg) { cg = { n: 0 }; b.textContent = 'Klick! 0'; setTimeout(() => { const n = cg.n; cg = null; b.textContent = 'Start'; mini('click', n) }, 10000); return } cg.n++; b.textContent = 'Klick! ' + cg.n }
@@ -4006,6 +4123,7 @@ function reactGame() { sfx.click(); const b = $('reactbtn'); if (!rg) { b.textCo
 PAGEINIT.earn = async () => {
   loadMissions()
   if ($('earn_cb_pot') && ME) $('earn_cb_pot').textContent = Number(ME.cashback_pot || 0).toLocaleString('de-DE') + ' FC'
+  renderEarnRefAndEmail()
   const box = $('dailybox'); if (!box) return
   const { data: d, error: derr } = await sb.rpc('daily_status')
   if (derr) { box.innerHTML = '⚠️ Daily-Fehler: ' + esc(derr.message); return }
@@ -8590,6 +8708,10 @@ async function handleLogin() {
 
 if ($('registerBtn')) $('registerBtn').addEventListener('click', handleRegister)
 if ($('loginBtn')) $('loginBtn').addEventListener('click', handleLogin)
+try {
+  const refP = new URLSearchParams(location.search).get('ref')
+  if (refP && refP.trim().length >= 3) localStorage.setItem('fg_pending_ref', refP.trim())
+} catch (_) {}
 setLang(LANG, true)
 
 async function logout() { sfx.click(); try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
