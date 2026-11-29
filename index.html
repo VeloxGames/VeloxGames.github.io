@@ -457,7 +457,7 @@ function trText(str) {
 }
 
 function applyLangToDOM(root = document.body) {
-  if (!root) return
+  if (!root || typeof NodeFilter === 'undefined' || typeof document.createTreeWalker !== 'function') return
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
   let n
   while ((n = walker.nextNode())) {
@@ -485,7 +485,7 @@ function updateLangButtons() {
 function setLang(l, initOnly = false) {
   LANG = l === 'de' ? 'de' : 'en'
   try { localStorage.setItem('fg_lang', LANG) } catch (_) {}
-  document.documentElement.lang = LANG
+  if (document.documentElement) document.documentElement.lang = LANG
   updateLangButtons()
   applyLangToDOM(document.body)
   if (!initOnly) {
