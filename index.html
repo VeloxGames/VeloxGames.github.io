@@ -379,6 +379,7 @@ const I18N_GAMES_EN = {
   earn: { name: 'Earn Coins', desc: 'Daily streak, hourly bonus, and mini-games.' },
   chat: { name: 'Chat', desc: 'Live chat with all players.' },
   support: { name: 'Support & Call Admin', desc: 'Open a live support ticket or call an Admin for instant help.' },
+  rules: { name: 'Rules & Guidelines', desc: 'Fair play, account rules, and moderation policy.' },
   board: { name: 'Leaderboard', desc: 'The richest and most active players.' },
   admin: { name: 'Admin God-Mode', desc: 'Master Control: odds, server rigging, jackpot, player tools.' }
 }
@@ -953,6 +954,7 @@ const GAMES = {
   earn:     { icon: '⛏️', name: 'Coins verdienen', desc: 'Daily-Streak, Stunden-Bonus und Mini-Games.', page: true },
   chat:     { icon: '💬', name: 'Chat', desc: 'Live-Chat mit allen Spielern.', page: true },
   support:  { icon: '🎫', name: 'Support & Admin rufen', desc: 'Öffne ein Live-Ticket oder rufe einen Admin für schnelle Hilfe.', page: true },
+  rules:    { icon: '📜', name: 'Regeln & Richtlinien', desc: 'Fair Play, Account-Regeln und Moderationsrichtlinien.', page: true },
   board:    { icon: '🏆', name: 'Leaderboard', desc: 'Die reichsten und aktivsten Spieler.', page: true },
   admin:    { icon: '🛡️', name: 'Admin God-Mode', desc: 'Master Control: Quoten, Server-Rigging, Jackpot, Spieler-Manipulation.', page: true, admin: true }
 }
@@ -1137,7 +1139,7 @@ const NAVGROUPS = [
   ['⚡', 'Schnellspiele', ['penalty', 'coinflip', 'dice', 'cyberrace', 'horses', 'bomb', 'darts', 'wheel', 'keno', 'lucky7', 'doors', 'number', 'rps', 'double', 'allin']],
   ['⚔️', 'PvP & Arcade', ['duel', 'chess', 'versus', 'snake', 'typing', 'trivia', 'tetris']],
   ['💎', 'Bank & Wirtschaft', ['vault', 'stocks', 'bank', 'market', 'luxury', 'forbes']],
-  ['🌍', 'Community & Ruhm', ['chat', 'support', 'hof', 'board', 'leagues', 'clanhq', 'community', 'court', 'votes', 'friends', 'players', 'feed']],
+  ['🌍', 'Community & Ruhm', ['chat', 'support', 'rules', 'hof', 'board', 'leagues', 'clanhq', 'community', 'court', 'votes', 'friends', 'players', 'feed']],
   ['👤', 'Konto & Boni', ['inventory', 'earn', 'bp', 'ach', 'shop', 'stats', 'history', 'odds', 'admin']]
 ]
 const navOpen = {}
@@ -3147,6 +3149,18 @@ function renderAdminPlayersTab(c) {
       <span>🔧 <b>mod:</b> Chat-Nachrichten löschen & moderieren</span>
       <span>🛡️ <b>admin:</b> Vollzugriff auf God-Board, Trolls, Quoten & Verlosung</span>
     </div>
+    <div class="glass rounded-2xl p-4 mb-4 border border-red-500/40 bg-red-950/15 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs">
+        <div class="font-black text-red-300">🔨 Quick-Ban / Unban (per Username)</div>
+        <div class="text-zinc-400">Spieler sofort bannen oder entbannen — optional mit 0 FC Wipe.</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="adm_qban_user" placeholder="Username..." class="inp text-xs py-1.5 px-2.5 w-40">
+        <label class="flex items-center gap-1 text-xs text-zinc-300 cursor-pointer"><input id="adm_qban_zero" type="checkbox"> 0 FC Wipe</label>
+        <button class="btn bg-red-700 hover:bg-red-600 text-xs font-black px-3 py-1.5" style="width:auto" onclick="admQuickBanByName(true, 'adm_qban')">🔨 Bannen</button>
+        <button class="btn bg-emerald-700 hover:bg-emerald-600 text-xs font-black px-3 py-1.5" style="width:auto" onclick="admQuickBanByName(false, 'adm_qban')">🔓 Entbannen</button>
+      </div>
+    </div>
     <div id="adm_device_tracker" class="glass rounded-2xl p-4 mb-4 border border-cyan-500/40 bg-cyan-950/10">
       <div class="text-xs text-zinc-400">📱 Lade Device-Multiaccount-Tracker...</div>
     </div>
@@ -3283,8 +3297,8 @@ function renderAdminUsers(data) {
         <button class="btn ${u.is_muted ? 'bg-zinc-600' : 'bg-zinc-800 hover:bg-zinc-700'} text-xs" ${sm} onclick="admGodEdit('${u.id}', { p_muted: ${!u.is_muted} })">
           ${u.is_muted ? 'Entstummen' : 'Stumm'}
         </button>
-        <button class="btn ${u.banned ? 'bg-green-700 hover:bg-green-600' : 'bg-orange-700 hover:bg-orange-600'} text-xs" ${sm} onclick="admGodEdit('${u.id}', { p_banned: ${!u.banned} })">
-          ${u.banned ? 'Entsperren' : 'Sperren'}
+        <button class="btn ${u.banned ? 'bg-green-700 hover:bg-green-600' : 'bg-orange-700 hover:bg-orange-600'} text-xs font-bold" ${sm} onclick="admGodEdit('${u.id}', { p_banned: ${!u.banned} })">
+          ${u.banned ? '🔓 Entbannen' : '🔨 Bannen'}
         </button>
         <button class="btn bg-red-900 hover:bg-red-800 text-xs" ${sm} onclick="admDel('${u.id}')">🗑</button>
       </div>
@@ -4116,6 +4130,69 @@ async function sendChat() {
   i.value = ''; await loadChat(); $('chatbox').scrollTop = 1e6
 }
 async function chatDel(id) { await sb.rpc('chat_delete', { msg_id: id }); loadChat() }
+
+/* ---- Rules & Guidelines ---- */
+VIEWS.rules = () => `
+  <div class="space-y-4">
+    <div class="glass rounded-2xl p-5 border border-amber-500/40 bg-gradient-to-br from-amber-950/20 to-zinc-900/80">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="text-lg font-black text-amber-300">📜 ${t('Offizielle Server-Regeln', 'Official Server Rules')}</div>
+        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold">${t('Verbindlich für alle Spieler', 'Binding for all players')}</span>
+      </div>
+      <p class="text-xs text-zinc-300">${t('Mit dem Spielen auf Future Gambling akzeptierst du folgende Regeln. Verstöße führen zu Strafen bis hin zum permanenten Ban.', 'By playing on Future Gambling, you agree to the following rules. Violations may result in penalties up to a permanent ban.')}</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="glass rounded-2xl p-4 border border-purple-500/40">
+        <div class="font-black text-purple-300 mb-1">👑 1. ${t('Der Admin hat das letzte Wort', 'The Admin Has the Final Say')}</div>
+        <p class="text-xs text-zinc-300 leading-relaxed">${t('Alle Entscheidungen der Administration zu Bans, Strafen, Rollbacks, Events und Streitfällen sind endgültig. Diskussionen oder Umgehungen von Admin-Anweisungen sind untersagt.', 'All Admin decisions regarding bans, penalties, rollbacks, events, and disputes are final. Arguing with or bypassing Admin rulings is not allowed.')}</p>
+      </div>
+
+      <div class="glass rounded-2xl p-4 border border-red-500/40">
+        <div class="font-black text-red-300 mb-1">👤 2. ${t('Nur 1 Account pro Person & Gerät', 'One Account Per Person & Device')}</div>
+        <p class="text-xs text-zinc-300 leading-relaxed">${t('Zweitaccounts (Alts), Multi-Accounting, E-Mail-Tricks (+Alias / Gmail-Punkte) oder Wegwerf-E-Mails sind streng verboten. Strafe: Sofortiger Ban + 0 FC Wipe.', 'Alt accounts, multi-accounting, email tricks (+alias / Gmail dots), or disposable emails are strictly forbidden. Penalty: Immediate permanent ban + 0 FC wipe.')}</p>
+      </div>
+
+      <div class="glass rounded-2xl p-4 border border-rose-500/40">
+        <div class="font-black text-rose-300 mb-1">🚫 3. ${t('Keine Exploits, Bugs, Bots oder Skripte', 'No Exploits, Bugs, Bots, or Scripts')}</div>
+        <p class="text-xs text-zinc-300 leading-relaxed">${t('Das Ausnutzen von Glitches, Race-Conditions oder automatisierten Klick-/Spiel-Bots ist verboten. Melde gefundene Fehler sofort im Support.', 'Abusing glitches, race conditions, or automating gameplay/claims with bots or scripts is strictly prohibited. Report bugs via Support instead.')}</p>
+      </div>
+
+      <div class="glass rounded-2xl p-4 border border-cyan-500/40">
+        <div class="font-black text-cyan-300 mb-1">💬 4. ${t('Respektvoller Umgang & Fair Play', 'Respectful Chat & Fair Play')}</div>
+        <p class="text-xs text-zinc-300 leading-relaxed">${t('Kein Spam, keine Beleidigungen, kein Hate-Speech, kein Scamming und kein Ausgeben als Admin/Mod.', 'No spam, harassment, hate speech, scamming, or impersonating Admins/Mods.')}</p>
+      </div>
+
+      <div class="glass rounded-2xl p-4 border border-emerald-500/40">
+        <div class="font-black text-emerald-300 mb-1">🪙 5. ${t('Nur Fake-Geld (Kein Echtgeldwert)', 'Fake Money Only (No Real-Money Value)')}</div>
+        <p class="text-xs text-zinc-300 leading-relaxed">${t('FutureCoins (FC) haben keinen echten Geldwert. Echtgeld-Handel (RMT), Account-Verkauf oder Wetten um echtes Geld sind strikt verboten.', 'FutureCoins (FC) are purely virtual for fun and have zero monetary value. Real-money trading (RMT) or account selling is strictly forbidden.')}</p>
+      </div>
+
+      <div class="glass rounded-2xl p-4 border border-indigo-500/40">
+        <div class="font-black text-indigo-300 mb-1">🔨 6. ${t('Strafen, Bans & Support-Appell', 'Penalties, Bans & Appeals')}</div>
+        <p class="text-xs text-zinc-300 leading-relaxed mb-2">${t('Regelverstöße führen zu Chat-Mute, Shadow-Ban, Coin-Wipe oder permanentem Ban. Bei Fragen oder Entbannungs-Anträgen nutze den Support.', 'Violations may result in chat mutes, shadow-bans, coin wipes, or permanent bans. For questions or appeals, contact Support.')}</p>
+        <button onclick="show('support')" class="btn bg-indigo-600 hover:bg-indigo-500 text-xs font-black py-1.5" style="width:auto">🎫 ${t('Support & Admin öffnen', 'Open Support & Admin')}</button>
+      </div>
+    </div>
+
+    ${ROLE === 'admin' ? `
+    <div class="glass rounded-2xl p-4 border-2 border-red-500/60 bg-red-950/20 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-black text-sm text-red-300">🛡️ ${t('Admin Quick-Ban / Unban', 'Admin Quick-Ban / Unban')}</div>
+          <div class="text-[11px] text-zinc-400">${t('Regelbrecher direkt per Username bannen oder entbannen.', 'Ban or unban rule-breakers directly by username.')}</div>
+        </div>
+        <button onclick="show('admin')" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1" style="width:auto">🛡️ ${t('Zum Admin God-Mode', 'Open Admin God-Mode')}</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="rules_qban_user" placeholder="${t('Username eingeben...', 'Enter username...')}" class="inp text-xs py-1.5 px-2.5 flex-1 min-w-[10rem]">
+        <label class="flex items-center gap-1 text-xs text-zinc-300 cursor-pointer"><input id="rules_qban_zero" type="checkbox"> 0 FC Wipe</label>
+        <button onclick="admQuickBanByName(true, 'rules_qban')" class="btn bg-red-700 hover:bg-red-600 text-xs font-black px-3 py-1.5" style="width:auto">🔨 ${t('Bannen', 'Ban')}</button>
+        <button onclick="admQuickBanByName(false, 'rules_qban')" class="btn bg-emerald-700 hover:bg-emerald-600 text-xs font-black px-3 py-1.5" style="width:auto">🔓 ${t('Entbannen', 'Unban')}</button>
+      </div>
+    </div>` : ''}
+  </div>
+`
 
 /* ---- Live Admin Support & Ticket System ---- */
 let activeTicketId = null, supportTimer = null
