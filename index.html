@@ -11,11 +11,13 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/svg+xml" href="icon.svg" />
 <link rel="apple-touch-icon" href="icon.svg" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://gxxblyzjxsagwmgjvhyu.supabase.co wss://gxxblyzjxsagwmgjvhyu.supabase.co data: blob:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://gxxblyzjxsagwmgjvhyu.supabase.co wss://gxxblyzjxsagwmgjvhyu.supabase.co data: blob:;">
 <title>Future Gambling - NextGen Gaming</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <style>
   *{box-sizing:border-box}
   ::-webkit-scrollbar{width:6px;height:6px}
@@ -78,17 +80,18 @@
   <div class="glass rounded-2xl p-8 w-full max-w-md">
     <h1 class="text-3xl font-bold text-center mb-2 grad">Future Gambling</h1>
     <p class="text-center text-zinc-400 text-sm mb-6">Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino</p>
-    <div id="status" class="mb-6 p-4 rounded-xl text-center text-sm font-medium bg-zinc-800 text-zinc-300">Bereit. Drücke einen Button.</div>
-    <input id="username" type="text" placeholder="Username" class="inp w-full mb-3" />
-    <input id="password" type="password" placeholder="Passwort" class="inp w-full mb-6" />
+    <div id="status" class="mb-6 p-4 rounded-xl text-center text-sm font-medium bg-zinc-800 text-zinc-300">Bereit. Bitte mit E-Mail einloggen oder registrieren.</div>
+    <input id="email" type="email" placeholder="E-Mail-Adresse (für Verifizierung)" class="inp w-full mb-3" />
+    <input id="username" type="text" placeholder="Username (bei Registrierung Pflicht)" class="inp w-full mb-3" />
+    <input id="password" type="password" placeholder="Passwort (min. 6 Zeichen)" class="inp w-full mb-6" />
     <div class="flex gap-3">
       <button id="loginBtn" type="button" onclick="handleLogin()" class="btn bg-cyan-600 font-bold shadow-lg hover:bg-cyan-500 active:scale-95">Einloggen</button>
       <button id="registerBtn" type="button" onclick="handleRegister()" class="btn bg-emerald-600 font-bold shadow-lg hover:bg-emerald-500 active:scale-95">Registrieren</button>
     </div>
     <div class="mt-4 pt-4 border-t border-zinc-800 flex justify-between items-center text-xs text-zinc-400">
-      <span class="text-zinc-500">🔒 Max. 2 Accounts pro Gerät</span>
+      <span class="text-zinc-500">🔒 Nur 1 Account pro Gerät &amp; E-Mail</span>
       <span class="text-zinc-600">•</span>
-      <span class="text-zinc-500">Fake-Geld Casino</span>
+      <span class="text-zinc-500">Firebase E-Mail Schutz</span>
     </div>
   </div>
 </div>
@@ -7895,6 +7898,23 @@ function getDeviceId() {
   return id
 }
 
+// Firebase Auth initialization (futuregambling-9e557)
+const FB_CFG = {
+  apiKey: "AIzaSyCB-S3sQZXnmbcd6ZyXHZvbzAUiLkDNn2E",
+  authDomain: "futuregambling-9e557.firebaseapp.com",
+  projectId: "futuregambling-9e557",
+  storageBucket: "futuregambling-9e557.firebasestorage.app",
+  messagingSenderId: "294103848302",
+  appId: "1:294103848302:web:ab183ab4ec6b52fcf1dd7f"
+}
+let fbAuth = null
+try {
+  if (typeof firebase !== 'undefined') {
+    if (!firebase.apps.length) firebase.initializeApp(FB_CFG)
+    fbAuth = firebase.auth()
+  }
+} catch (_) {}
+
 // Enter key submit support
 $('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click() })
 $('username').addEventListener('keydown', e => { if (e.key === 'Enter') $('password').focus() })
@@ -7902,7 +7922,10 @@ $('username').addEventListener('keydown', e => { if (e.key === 'Enter') $('passw
 async function handleRegister() {
   sfx.click()
   setStatus('Registrierung wird geprüft...')
+  const email = (($('email') || {}).value || '').trim().toLowerCase()
   const username = ($('username').value || '').trim(), password = $('password').value || ''
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte eine gültige E-Mail-Adresse eingeben!', 'error')
+  if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.)/i.test(email)) return setStatus('Wegwerf-E-Mails sind nicht erlaubt!', 'error')
   if (username.length < 3) return setStatus('Username muss min. 3 Zeichen haben', 'error')
   if (password.length < 6) return setStatus('Passwort muss min. 6 Zeichen haben', 'error')
 
@@ -7913,8 +7936,21 @@ async function handleRegister() {
     return setStatus('🚫 ' + chkErr.message, 'error')
   }
 
-  setStatus('Registrierung läuft...')
-  const { data, error } = await sb.auth.signUp({ email: fakeEmail(username), password, options: { data: { username } } })
+  setStatus('Erstelle Firebase E-Mail-Account...')
+  let fbUid = null
+  if (fbAuth) {
+    try {
+      const fbCred = await fbAuth.createUserWithEmailAndPassword(email, password)
+      fbUid = fbCred.user ? fbCred.user.uid : null
+      if (fbCred.user) await fbCred.user.sendEmailVerification()
+    } catch (fbErr) {
+      sfx.lose()
+      return setStatus('Firebase Fehler: ' + (fbErr.message || fbErr.code), 'error')
+    }
+  }
+
+  setStatus('Verknüpfe Spiel-Profil...')
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } })
   if (error) {
     sfx.lose()
     setStatus('Fehler: ' + error.message, 'error')
@@ -7922,18 +7958,42 @@ async function handleRegister() {
     if (data?.user?.id) {
       await sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })
       await sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })
+      await sb.rpc('link_firebase_email', { p_email: email, p_fb_uid: fbUid || '' }).catch(() => {})
     }
+    try { await sb.auth.signOut() } catch (_) {}
     sfx.claim()
-    setStatus('✅ Account erstellt! Jetzt auf Einloggen klicken.', 'success')
+    setStatus('📧 Bestätigungs-E-Mail an ' + email + ' gesendet! Bitte Link im Postfach (auch Spam) anklicken und dann einloggen.', 'success')
   }
 }
 
 async function handleLogin() {
   sfx.click()
   setStatus('Login läuft...')
+  const rawEmail = (($('email') || {}).value || '').trim().toLowerCase()
   const username = ($('username').value || '').trim(), password = $('password').value || ''
-  if (!username || !password) return setStatus('Bitte Username und Passwort eingeben', 'error')
-  const { data, error } = await sb.auth.signInWithPassword({ email: fakeEmail(username), password })
+  const loginEmail = rawEmail || (username.includes('@') ? username.toLowerCase() : '')
+  if ((!loginEmail && !username) || !password) return setStatus('Bitte E-Mail (oder Legacy-Username) und Passwort eingeben', 'error')
+
+  if (loginEmail && fbAuth) {
+    try {
+      const fbCred = await fbAuth.signInWithEmailAndPassword(loginEmail, password)
+      await fbCred.user.reload()
+      if (!fbCred.user.emailVerified) {
+        try { await fbCred.user.sendEmailVerification() } catch (_) {}
+        sfx.lose()
+        return setStatus('⚠️ Bitte bestätige zuerst deine E-Mail-Adresse! Wir haben den Link erneut an ' + loginEmail + ' gesendet.', 'error')
+      }
+    } catch (fbErr) {
+      sfx.lose()
+      return setStatus('Firebase Login fehlgeschlagen: ' + (fbErr.message || fbErr.code), 'error')
+    }
+  }
+
+  let res = await sb.auth.signInWithPassword({ email: loginEmail || fakeEmail(username), password })
+  if (res.error && loginEmail && username) {
+    res = await sb.auth.signInWithPassword({ email: fakeEmail(username), password })
+  }
+  const { data, error } = res
   if (error) {
     sfx.lose()
     setStatus('Login fehlgeschlagen: ' + error.message, 'error')
