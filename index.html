@@ -235,9 +235,6 @@
 
 <!-- ALWAYS-VISIBLE A-ADS BANNER (outside #app so A-ADS bot detects it immediately!) -->
 <footer id="ad_footer" class="w-full py-4 px-4 border-t border-zinc-800/60 bg-zinc-950/90 text-center" style="position:relative;z-index:10;display:block;">
-  <div id="ad_bonus_bar" class="mb-2 flex justify-center">
-    <button id="ad_bonus_btn" onclick="startAdBonus()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black text-xs font-black shadow cursor-pointer">📺 Sponsor-Bonus (15s → +1.500 FC &amp; +10% Gewinn-Boost!)</button>
-  </div>
   <!-- BEGIN AADS AD UNIT 2463685 -->
   <div id="frame" style="width: 100%; margin: auto; position: relative; z-index: 10; display: block;">
     <iframe data-aa='2463685' src='https://acceptable.a-ads.com/2463685/?size=Adaptive'
@@ -248,21 +245,6 @@
   </div>
   <!-- END AADS AD UNIT 2463685 -->
 </footer>
-
-<div id="ad_video_modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="glass rounded-2xl p-5 max-w-lg w-full border-2 border-amber-400/70 space-y-3 text-center">
-    <div class="flex items-center justify-between">
-      <span class="text-xs font-black uppercase text-amber-300">🎬 Sponsor-Pause · +50% Gewinn-Boost</span>
-      <button onclick="$('ad_video_modal').classList.add('hidden');adBonusBusy=false" class="text-xs text-zinc-400 hover:text-white px-2 py-0.5 rounded bg-zinc-800">✕</button>
-    </div>
-    <div class="w-full h-2.5 rounded-full bg-zinc-800 overflow-hidden"><div id="ad_prog_bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width:0%"></div></div>
-    <div id="ad_timer_txt" class="text-sm font-black text-white">⏳ Bitte 15 Sekunden warten...</div>
-    <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3 flex flex-col items-center justify-center min-h-[120px]">
-      <iframe data-aa='2463685' src='https://acceptable.a-ads.com/2463685/?size=Adaptive' style='border:0; padding:0; width:100%; height:90px; overflow:hidden; display:block;'></iframe>
-    </div>
-    <button id="ad_claim_btn" disabled onclick="claimAdBonusNow()" class="w-full btn bg-zinc-800 text-zinc-400 text-xs font-black py-2.5">⏳ Noch 15s...</button>
-  </div>
-</div>
 
 <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 glass rounded-xl px-5 py-3 text-sm hidden z-50"></div>
 
@@ -884,7 +866,7 @@ function renderLobbyGrid() {
 VIEWS.lobby = () => `
   <div class="space-y-4">
     <!-- Quick Action Hero Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <button onclick="sfx.click();show('slots');setTimeout(()=>openSlot('globalpot'),60)" class="jackpot-card rounded-2xl p-4 text-left hover:scale-[1.01] transition cursor-pointer">
         <div class="text-[10px] font-black uppercase text-yellow-400">🏆 Echter Global Pot Slot</div>
         <div class="text-lg font-black text-white mt-0.5">Global Pot Jagd</div>
@@ -899,11 +881,6 @@ VIEWS.lobby = () => `
         <div class="text-[10px] font-black uppercase text-emerald-300">🎁 Gratis FutureCoins</div>
         <div class="text-lg font-black text-white mt-0.5">Boni &amp; Missionen</div>
         <div class="text-xs text-zinc-300 mt-1">Daily-Streak, Stunden-Bonus &amp; Tagesmissionen abholen.</div>
-      </button>
-      <button onclick="sfx.click();startAdBonus()" class="glass rounded-2xl p-4 text-left border-2 border-amber-400/60 bg-gradient-to-br from-amber-950/30 via-zinc-900 to-yellow-950/20 hover:border-amber-300 transition cursor-pointer">
-        <div class="text-[10px] font-black uppercase text-amber-300">🎬 15s Sponsor-Boost</div>
-        <div class="text-lg font-black text-white mt-0.5">+50% Gewinn-Boost</div>
-        <div class="text-xs text-zinc-300 mt-1">15s Sponsor ansehen → +50% Profit &amp; +2.500 FC!</div>
       </button>
     </div>
 
@@ -8091,39 +8068,6 @@ async function handleLogin() {
     $('app').classList.remove('hidden')
     if (!$('view').innerHTML) show(current)
     loadProfile()
-  }
-}
-
-let adBonusBusy = false, adBonusReady = false
-async function startAdBonus() {
-  if (!ME) return toast('Bitte erst einloggen, um den +50% Sponsor-Boost abzuholen!')
-  if (adBonusBusy) return
-  const m = $('ad_video_modal'), bar = $('ad_prog_bar'), txt = $('ad_timer_txt'), btn = $('ad_claim_btn')
-  if (!m) return
-  adBonusBusy = true; adBonusReady = false
-  m.classList.remove('hidden')
-  if (btn) { btn.disabled = true; btn.className = 'w-full btn bg-zinc-800 text-zinc-400 text-xs font-black py-2.5'; btn.textContent = '⏳ Noch 15s...' }
-  for (let s = 15; s >= 1; s--) {
-    if (m.classList.contains('hidden')) { adBonusBusy = false; return }
-    if (bar) bar.style.width = `${Math.round(((15 - s) / 15) * 100)}%`
-    if (txt) txt.textContent = `⏳ Sponsor läuft... noch ${s} Sekunden`
-    if (btn) btn.textContent = `⏳ Noch ${s}s...`
-    await sleep(1000)
-  }
-  if (bar) bar.style.width = '100%'
-  if (txt) txt.textContent = '✅ Fertig! Hol dir jetzt deinen +50% Gewinn-Boost!'
-  adBonusReady = true; adBonusBusy = false
-  if (btn) { btn.disabled = false; btn.className = 'w-full btn bg-gradient-to-r from-emerald-500 to-cyan-500 text-black text-xs font-black py-2.5'; btn.textContent = '🎁 +50% Gewinn-Boost & +2.500 FC abholen!' }
-}
-async function claimAdBonusNow() {
-  if (!adBonusReady) return
-  adBonusReady = false
-  const d = await call('claim_ad_bonus', {})
-  $('ad_video_modal').classList.add('hidden')
-  if (d) {
-    sfx.bigwin()
-    setBalance(d.balance)
-    toast(`🎉 +50% Gewinn-Boost aktiv & +${Number(d.reward).toLocaleString('de-DE')} FC!`)
   }
 }
 
