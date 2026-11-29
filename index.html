@@ -77,7 +77,13 @@
 
 <!-- AUTH -->
 <div id="auth-screen" class="py-10 flex items-center justify-center p-4">
-  <div class="glass rounded-2xl p-8 w-full max-w-md">
+  <div class="glass rounded-2xl p-8 w-full max-w-md relative">
+    <div class="flex justify-end mb-2">
+      <div class="inline-flex rounded-lg bg-zinc-900 border border-zinc-700 p-0.5 text-[11px] font-bold">
+        <button type="button" id="authLangEn" onclick="setLang('en')" class="px-2 py-0.5 rounded-md transition cursor-pointer">🇬🇧 EN</button>
+        <button type="button" id="authLangDe" onclick="setLang('de')" class="px-2 py-0.5 rounded-md transition cursor-pointer">🇩🇪 DE</button>
+      </div>
+    </div>
     <h1 class="text-3xl font-bold text-center mb-2 grad">Future Gambling</h1>
     <p class="text-center text-zinc-400 text-sm mb-6">Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino</p>
     <div id="status" class="mb-6 p-4 rounded-xl text-center text-sm font-medium bg-zinc-800 text-zinc-300">Bereit. Bitte mit E-Mail einloggen oder registrieren.</div>
@@ -172,6 +178,7 @@
     <div class="flex items-center justify-between mb-3">
       <div class="text-xl font-extrabold grad">Future Gambling</div>
       <div class="flex items-center gap-1">
+        <button id="langBtn" onclick="toggleLang()" class="text-[11px] px-1.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition font-bold cursor-pointer" title="Language / Sprache">🇬🇧 EN</button>
         <button id="musicBtn" onclick="cycleMusic()" class="text-xs px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition font-bold" title="Hintergrundmusik: Aus / Synthwave / Jazz">🎵 Aus</button>
         <button id="soundBtn" onclick="toggleSound()" class="text-lg p-1 rounded-lg hover:bg-zinc-800 transition" title="Sound ein/ausschalten">🔊</button>
       </div>
@@ -210,7 +217,8 @@
   <header class="md:hidden sticky top-0 z-30 glass flex items-center justify-between px-4 py-3">
     <button onclick="toggleMenu()" class="text-2xl">☰</button>
     <span class="grad font-bold">Future Gambling</span>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2.5">
+      <button onclick="toggleLang()" class="text-xs px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 font-bold" id="langBtnMobile">🇬🇧 EN</button>
       <button onclick="toggleSound()" class="text-base" id="soundBtnMobile">🔊</button>
       <span class="text-emerald-400 font-bold">🪙 <span id="balance2">0</span></span>
     </div>
@@ -264,6 +272,228 @@ let ROLE = 'user', chatTimer = null, cg = null, rg = null, cr = null, mn = null,
 let wheelRot = 0, kpicks = [], HIST = []
 let balance = 0, current = 'lobby', busy = false, lastBet = 50, diceMode = 'over', diceTarget = 50
 const PAGEINIT = {}
+
+/* ================= I18N ENGINE (ENGLISH DEFAULT / GERMAN) ================= */
+let LANG = 'en'
+try { LANG = localStorage.getItem('fg_lang') || 'en' } catch (_) {}
+const t = (de, en) => LANG === 'en' ? en : de
+
+const I18N_NAV_EN = {
+  'Casino Hits': 'Casino Hits',
+  'Live & Events': 'Live & Events',
+  'Tisch & Karten': 'Table & Cards',
+  'Schnellspiele': 'Fast Games',
+  'PvP & Arcade': 'PvP & Arcade',
+  'Firmen & Wirtschaft': 'Companies & Economy',
+  'Bank & Wirtschaft': 'Bank & Wealth',
+  'Community & Ruhm': 'Community & Fame',
+  'Konto & Boni': 'Account & Bonuses',
+  'Mehr': 'More'
+}
+
+const I18N_GAMES_EN = {
+  lobby: { name: 'Lobby', desc: 'Pick a game and good luck!' },
+  limbo: { name: 'Limbo', desc: 'Popular crypto hit! Set your target multiplier up to 10,000×.' },
+  penalty: { name: 'Penalty Kick', desc: 'Shoot to score! Beat the keeper for 1.85× payout.' },
+  crash: { name: 'Crash', desc: 'The rocket is climbing — hit Cashout before it crashes!' },
+  slots: { name: 'Slots', desc: 'Choose a slot machine: from Low risk to Extreme + Global Jackpot.' },
+  mines: { name: 'Mines', desc: 'Uncover diamonds, avoid mines, and cash out anytime.' },
+  blackjack: { name: 'Blackjack', desc: 'Beat the dealer. Blackjack pays 2.5×, Double available.' },
+  towers: { name: 'Towers', desc: 'Climb 8 levels — pick your difficulty!' },
+  plinko: { name: 'Plinko', desc: 'Drop the ball — outer edges pay up to 5.6× / 26×.' },
+  war: { name: 'Casino War', desc: 'High-Card War! Higher card beats the dealer (1.75×), tie pays 2.0×.' },
+  roulette: { name: 'Roulette', desc: 'European Roulette (0–36): Red/Black = 2×, Green (0) = 14×.' },
+  baccarat: { name: 'Baccarat', desc: 'Player or Banker (1.95×) or Tie (8.5×) — who gets closer to 9?' },
+  poker: { name: 'Video Poker', desc: 'Jacks or Better: draw 5 cards, hold & swap — up to 800×.' },
+  sicbo: { name: 'Sic Bo', desc: 'Three dice: Low/High (1.95×) or Triple (28×).' },
+  dragon: { name: 'Dragon Tiger', desc: 'Higher card wins: Dragon/Tiger (1.95×) or Tie (10×).' },
+  cyberrace: { name: 'Cyber Race', desc: 'Pick 1 of 5 cyber racers. Live races paying 2× to 18×!' },
+  coinflip: { name: 'Coinflip', desc: '50/50 Heads or Tails — classic coin toss paying 1.92×.' },
+  dice: { name: 'Dice', desc: 'Adjust your win chance freely (5%–94%) — up to 19× multiplier.' },
+  wheel: { name: 'Lucky Wheel', desc: '10 segments: spin the wheel for instant multipliers up to 4×.' },
+  keno: { name: 'Keno', desc: 'Pick 5 lucky numbers out of 40 — 5 hits pay 75×!' },
+  double: { name: 'Double or Nothing', desc: 'All or nothing: 46.5% chance for 2× per step.' },
+  allin: { name: 'All In', desc: 'Bet your entire balance on one flip: 46% chance for 2×!' },
+  hilo: { name: 'Hi-Lo', desc: 'Will the next card be higher or lower? Dynamic fair odds.' },
+  lucky7: { name: 'Lucky 7', desc: 'Two dice: Under/Over 7 (2.15×) or exact sum 7 (5.2×).' },
+  doors: { name: 'Treasure Doors', desc: 'Pick 1 of 3 secret doors — 2.8× hides behind one.' },
+  number: { name: 'Lucky Number', desc: 'Guess the exact number from 1 to 10 for 9× payout.' },
+  rps: { name: 'Rock Paper Scissors', desc: 'Win pays 2.35×, draw refunds 0.5×.' },
+  bomb: { name: 'Bomb Defusal', desc: 'Cut the right wire out of 3 for 2.75×!' },
+  darts: { name: 'Dart Master', desc: 'Throw at the board! Bullseye pays 12×!' },
+  horses: { name: 'Horse Racing', desc: 'Bet on 1 of 4 racehorses (1.9× to 7.5×)!' },
+  cases: { name: 'Case Unboxing', desc: '11 mystery cases from 500 FC to 1M FC! Pull rare relics up to 35×.' },
+  crypto: { name: 'Crypto Leverage', desc: 'Real-time trading (Long/Short, 2×–25×)! Cash out before liquidation.' },
+  luxury: { name: 'VIP Luxury Shop', desc: 'Buy supercars, villas & jets as trophies for your profile.' },
+  livewheel: { name: 'Live Event Wheel', desc: 'All players bet together — admin stops the wheel live!' },
+  raffle: { name: 'Admin Raffle', desc: 'Buy tickets for the mega jackpot! Admin draws the winner live.' },
+  royale: { name: 'Last Man Standing', desc: 'Squid-Game Battle Royale! 1,000 FC entry, 30% eliminated each round.' },
+  prophet: { name: 'Admin Prophet', desc: 'Bet YES or NO on live admin events!' },
+  deal: { name: 'Deal or No Deal', desc: '12 briefcases up to 2.00×! Will you take the banker’s offer?' },
+  votes: { name: 'Polls & Ideas', desc: 'Suggest new features and vote on the best ideas!' },
+  forbes: { name: 'Forbes Top 10', desc: 'Wealth leaderboard: total net worth from Coins + Cars + Villas + Jets!' },
+  hof: { name: 'Hall of Fame', desc: 'Casino world records! Biggest wins, crash records & longest streaks.' },
+  livepoker: { name: 'Live Texas Hold’em', desc: 'Real multiplayer poker table against friends with Blinds, Raise & All-In!' },
+  stocks: { name: 'Player Stock Market', desc: 'Invest in your friends! Prices rise with their wins & volume.' },
+  leagues: { name: 'Season Leagues', desc: 'Bronze to Titan! Weekly leaderboard rewards & badges.' },
+  bank: { name: 'Pawn Shop & Loans', desc: 'Pawn luxury items for instant cash or issue loans with interest.' },
+  vault: { name: 'VIP Vault', desc: 'Safe savings account with 12h loss protection and 1% daily interest!' },
+  companies: { name: 'Jobs & Businesses', desc: 'Work in player companies (0 FC risk!), use bailout or start a business.' },
+  company_hq: { name: 'My CEO HQ', desc: 'Your company dashboard: balance, margin, resources, upgrades & IPO.' },
+  market: { name: 'Marketplace & Bounties', desc: 'P2P marketplace, B2B supply chains, auctions & public bounties.' },
+  inventory: { name: 'My Inventory', desc: 'Manage & redeem your company products, active buffs, cases & luxury goods.' },
+  history: { name: 'My Bets', desc: 'Your personal bet history: last 50 rounds, profit curve & best hit.' },
+  odds: { name: 'Odds & RTP', desc: 'All win probabilities, multipliers, jackpot odds & RTPs for every game.' },
+  court: { name: 'Casino Court', desc: 'Public tribunal! Vote on suspects (Guilty vs. Innocent).' },
+  community: { name: 'Community', desc: 'Community goal, lottery, and clans.' },
+  duel: { name: 'Duels (1v1)', desc: 'Challenge other players: Coinflip or Dice for real FutureCoins.' },
+  chess: { name: 'Chess (Elo)', desc: '1v1 Chess with Elo rating and leaderboard.' },
+  friends: { name: 'Friends & DMs', desc: 'Add friends and send private messages.' },
+  snake: { name: 'Snake', desc: 'Eat as much as you can without hitting yourself.' },
+  typing: { name: 'Typing Race', desc: 'How fast can you type? Measure your WPM.' },
+  trivia: { name: 'Trivia', desc: '10 questions — how many do you know?' },
+  versus: { name: 'Versus (Mini-Games)', desc: '1v1 in Snake, Typing, Trivia or Tetris — same round for both.' },
+  tetris: { name: 'Tetris', desc: '2 minutes — score as many points as possible.' },
+  clanhq: { name: 'Clan HQ', desc: 'Treasury, upgrades, and daily bonus for your clan.' },
+  feed: { name: 'Activity Feed', desc: 'See what is happening on the server right now.' },
+  bp: { name: 'Battle Pass', desc: 'Season rewards, Premium, and Prestige.' },
+  ach: { name: 'Achievements', desc: 'Complete milestones and earn FutureCoins.' },
+  stats: { name: 'Statistics', desc: 'Your numbers: rounds, wagered, payout, RTP.' },
+  players: { name: 'Players', desc: 'Who is online? View profiles and gift coins.' },
+  shop: { name: 'Shop & Profile', desc: 'Buy avatars, name colors, and titles.' },
+  earn: { name: 'Earn Coins', desc: 'Daily streak, hourly bonus, and mini-games.' },
+  chat: { name: 'Chat', desc: 'Live chat with all players.' },
+  board: { name: 'Leaderboard', desc: 'The richest and most active players.' },
+  admin: { name: 'Admin God-Mode', desc: 'Master Control: odds, server rigging, jackpot, player tools.' }
+}
+
+const I18N_EXACT = {
+  'Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino': 'Fake Money Only • Just for Fun • NextGen Web Casino',
+  'Bereit. Bitte mit E-Mail einloggen oder registrieren.': 'Ready. Please log in or sign up with your email.',
+  'E-Mail-Adresse (für Verifizierung)': 'Email Address (for verification)',
+  'Username (bei Registrierung Pflicht)': 'Username (required for sign up)',
+  'Passwort (min. 6 Zeichen)': 'Password (min. 6 characters)',
+  'Einloggen': 'Log In',
+  'Registrieren': 'Sign Up',
+  '🔑 Passwort vergessen?': '🔑 Forgot Password?',
+  '📧 Bestätigungs-Link erneut senden': '📧 Resend Verification Link',
+  '🔒 Nur 1 Account pro Gerät & E-Mail': '🔒 1 Account per Device & Email',
+  'Firebase E-Mail Schutz': 'Firebase Email Protection',
+  '🎨 Theme:': '🎨 Theme:',
+  '🏆 Global Pot:': '🏆 Global Pot:',
+  '🎟️ Promo-Code': '🎟️ Promo Code',
+  '🎁 Daily abholen': '🎁 Claim Daily',
+  'Logout': 'Log Out',
+  'Konto löschen': 'Delete Account',
+  'Lade...': 'Loading...',
+  '🎵 Aus': '🎵 Off',
+  '🔥 BIG WINS:': '🔥 BIG WINS:',
+  'Lade Gewinne (≥ 10×)...': 'Loading wins (≥ 10×)...',
+  'Lade aktuelle Gewinne...': 'Loading latest wins...',
+  '🏆 Echter Global Pot Slot': '🏆 Real Global Pot Slot',
+  'Global Pot Jagd': 'Global Pot Hunt',
+  'Knacke den gesamten Server-Jackpot mit 5× 🏆!': 'Crack the entire server jackpot with 5× 🏆!',
+  '📦 Mystery Unboxings': '📦 Mystery Unboxings',
+  '11 Kisten Öffnen': 'Open 11 Cases',
+  'Von Starter (500 FC) bis Omega-Kiste (1 Mio. FC)!': 'From Starter (500 FC) to Omega Case (1M FC)!',
+  '🎁 Gratis FutureCoins': '🎁 Free FutureCoins',
+  'Boni & Missionen': 'Bonuses & Missions',
+  'Daily-Streak, Stunden-Bonus & Tagesmissionen abholen.': 'Claim Daily Streak, Hourly Bonus & Daily Missions.',
+  '⚡ Stündlicher Mini-Drop': '⚡ Hourly Mini-Drop',
+  'Alle 60 Min. Event-Drop abholen (5% Mega-Chance)!': 'Claim every 60 min (5% Mega Drop chance)!',
+  '🎓 Tutorial': '🎓 Tutorial',
+  '📊 Quoten': '📊 Odds',
+  '🔍 Spiel suchen (z.B. Crash, Poker)...': '🔍 Search game (e.g. Crash, Poker)...',
+  '🔥 Alle': '🔥 All',
+  '⭐ Favoriten': '⭐ Favorites',
+  '🎰 Hits & Slots': '🎰 Hits & Slots',
+  '🎪 Live-Shows': '🎪 Live Shows',
+  '🃏 Tisch & Karten': '🃏 Table & Cards',
+  '⚡ Schnellspiele': '⚡ Fast Games',
+  '⚔️ PvP & Arcade': '⚔️ PvP & Arcade',
+  '💎 Bank & Ruhm': '💎 Bank & Fame',
+  'Jetzt öffnen': 'Open Now',
+  '🛠️ Kurz pausiert': '🛠️ Paused',
+  '🛠️ Wartung': '🛠️ Maint.',
+  'Einsatz (FC)': 'Bet (FC)',
+  'Kopf': 'Heads',
+  'Zahl': 'Tails',
+  'Über': 'Over',
+  'Unter': 'Under',
+  'Würfeln': 'Roll',
+  'Drehen': 'Spin',
+  'Rot 2×': 'Red 2×',
+  'Schwarz 2×': 'Black 2×',
+  'Grün 14×': 'Green 14×',
+  'Senden': 'Send',
+  'Nachricht...': 'Message...',
+  'Spielen': 'Play',
+  'Starten': 'Start',
+  'Abholen': 'Claim',
+  'Einzahlen': 'Deposit',
+  'Abheben': 'Withdraw',
+  'Kaufen': 'Buy',
+  'Verkaufen': 'Sell',
+  'Speichern': 'Save',
+  'Schließen': 'Close',
+  '← Zurück zur Lobby': '← Back to Lobby',
+  'Dieses Spiel wird gerade gewartet': 'This game is currently under maintenance',
+  'Antworten!': 'Answer!',
+  'Deine Antwort...': 'Your answer...',
+  '⚡ JETZT SCHNAPPEN!': '⚡ GRAB NOW!',
+  '📡 Verbindung unterbrochen – wird wiederhergestellt...': '📡 Connection lost — reconnecting...',
+  '🧪 +100.000 Test-Coins': '🧪 +100,000 Test Coins'
+}
+
+function trText(str) {
+  if (LANG !== 'en' || !str) return str
+  const trimmed = str.trim()
+  if (I18N_EXACT[trimmed]) return str.replace(trimmed, I18N_EXACT[trimmed])
+  let out = str
+  if (out.includes('Favoriten (')) out = out.replace('Favoriten (', 'Favorites (')
+  if (out.includes('Noch keine aktuellen Gewinne')) out = '🏆 No recent wins yet — start a round!'
+  if (out.includes('Noch keine Big Wins')) out = 'No Big Wins (≥ 10×) yet — be the first! 🏆'
+  return out
+}
+
+function applyLangToDOM(root = document.body) {
+  if (!root) return
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
+  let n
+  while ((n = walker.nextNode())) {
+    const p = n.parentElement
+    if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue
+    if (n._deVal === undefined) n._deVal = n.nodeValue
+    n.nodeValue = LANG === 'en' ? trText(n._deVal) : n._deVal
+  }
+  root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+    if (el._dePh === undefined) el._dePh = el.getAttribute('placeholder') || ''
+    el.setAttribute('placeholder', LANG === 'en' ? trText(el._dePh) : el._dePh)
+  })
+}
+
+function updateLangButtons() {
+  const lbl = LANG === 'en' ? '🇬🇧 EN' : '🇩🇪 DE'
+  if ($('langBtn')) $('langBtn').textContent = lbl
+  if ($('langBtnMobile')) $('langBtnMobile').textContent = lbl
+  if ($('authLangEn') && $('authLangDe')) {
+    $('authLangEn').className = 'px-2 py-0.5 rounded-md transition cursor-pointer ' + (LANG === 'en' ? 'bg-cyan-600 text-white' : 'text-zinc-400 hover:text-white')
+    $('authLangDe').className = 'px-2 py-0.5 rounded-md transition cursor-pointer ' + (LANG === 'de' ? 'bg-cyan-600 text-white' : 'text-zinc-400 hover:text-white')
+  }
+}
+
+function setLang(l, initOnly = false) {
+  LANG = l === 'de' ? 'de' : 'en'
+  try { localStorage.setItem('fg_lang', LANG) } catch (_) {}
+  document.documentElement.lang = LANG
+  updateLangButtons()
+  applyLangToDOM(document.body)
+  if (!initOnly) {
+    if (typeof renderNav === 'function' && $('nav')) renderNav()
+    if (typeof show === 'function' && $('app') && !$('app').classList.contains('hidden')) show(current)
+  }
+}
+function toggleLang() { sfx.click(); setLang(LANG === 'en' ? 'de' : 'en') }
 
 /* ================= WEB AUDIO API SOUND ENGINE (NEXTGEN REALISTIC) ================= */
 let soundEnabled = true
@@ -541,11 +771,11 @@ const GAMES = {
 
 /* ---------- UI helpers ---------- */
 function setStatus(text, type = 'info') {
-  const el = $('status'); el.textContent = text
+  const el = $('status'); el._deVal = text; el.textContent = trText(text)
   el.style.background = type === 'error' ? 'rgba(127,29,29,.5)' : type === 'success' ? 'rgba(6,78,59,.5)' : '#27272a'
   el.style.color = type === 'error' ? '#fca5a5' : type === 'success' ? '#6ee7b7' : '#d4d4d8'
 }
-function toast(t) { const e = $('toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hidden'), 2600) }
+function toast(t) { const e = $('toast'); e._deVal = t; e.textContent = trText(t); e.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hidden'), 2600) }
 function msg(t, type) { const e = $('msg'); e.textContent = t; e.style.color = type === 'win' ? '#34d399' : type === 'lose' ? '#f87171' : '#a1a1aa' }
 function toggleMenu() { $('sidebar').classList.toggle('-translate-x-full') }
 
@@ -692,13 +922,15 @@ const grpOpen = (name, keys) => name in navOpen ? navOpen[name] : (name === 'Cas
 function toggleGroup(name) { const g = NAVGROUPS.find(x => x[1] === name); navOpen[name] = !grpOpen(name, g[2]); renderNav() }
 function renderNav() {
   const ok = k => GAMES[k] && (!GAMES[k].admin || ROLE === 'admin')
-  const btn = k => `<button class="nav ${k === current ? 'on' : ''}" onclick="show('${k}')"><span class="text-lg">${GAMES[k].icon}</span><span class="truncate">${GAMES[k].name}</span></button>`
+  const gName = k => (LANG === 'en' && I18N_GAMES_EN[k]) ? I18N_GAMES_EN[k].name : GAMES[k].name
+  const btn = k => `<button class="nav ${k === current ? 'on' : ''}" onclick="show('${k}')"><span class="text-lg">${GAMES[k].icon}</span><span class="truncate">${gName(k)}</span></button>`
   const listed = NAVGROUPS.flatMap(g => g[2]).concat('lobby'), rest = Object.keys(GAMES).filter(k => !listed.includes(k))
   const groups = rest.length ? NAVGROUPS.concat([['➕', 'Mehr', rest]]) : NAVGROUPS
   $('nav').innerHTML = btn('lobby') + groups.map(([ic, name, keys]) => {
     keys = keys.filter(ok); if (!keys.length) return ''
     const open = grpOpen(name, keys)
-    return `<div><button class="nhead" onclick="toggleGroup('${name}')"><span>${ic} ${name} <span class="text-[10px] text-zinc-500">(${keys.length})</span></span><span>${open ? '▾' : '▸'}</span></button>${open ? keys.map(btn).join('') : ''}</div>`
+    const dName = (LANG === 'en' && I18N_NAV_EN[name]) ? I18N_NAV_EN[name] : name
+    return `<div><button class="nhead" onclick="toggleGroup('${name}')"><span>${ic} ${dName} <span class="text-[10px] text-zinc-500">(${keys.length})</span></span><span>${open ? '▾' : '▸'}</span></button>${open ? keys.map(btn).join('') : ''}</div>`
   }).join('')
 }
 let _tickerCnt = 0
@@ -830,6 +1062,7 @@ function renderLobbyGrid() {
       const label = id === 'favs' ? `${lbl} (${favs.size})` : lbl
       return `<button onclick="setLobbyCat('${id}')" class="px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap transition border ${lobbyCat === id ? 'bg-gradient-to-r from-cyan-600 to-emerald-600 text-white border-cyan-400 shadow-lg' : 'bg-zinc-900/80 text-zinc-300 border-zinc-700 hover:bg-zinc-800'}">${label}</button>`
     }).join('')
+    applyLangToDOM(tEl)
   }
   const allowed = lobbyCat === 'favs' ? [...favs] : lobbyCat === 'all' ? Object.values(LOBBY_MAP).flat() : (LOBBY_MAP[lobbyCat] || [])
   const seen = new Set()
@@ -838,33 +1071,35 @@ function renderLobbyGrid() {
     seen.add(k)
     if (!lobbySearch) return true
     const q = lobbySearch.toLowerCase()
-    return GAMES[k].name.toLowerCase().includes(q) || GAMES[k].desc.toLowerCase().includes(q)
+    const ge = I18N_GAMES_EN[k]
+    return GAMES[k].name.toLowerCase().includes(q) || GAMES[k].desc.toLowerCase().includes(q) || (ge && (ge.name.toLowerCase().includes(q) || ge.desc.toLowerCase().includes(q)))
   })
   if (!items.length) {
     gEl.innerHTML = lobbyCat === 'favs'
-      ? '<div class="col-span-full text-center text-zinc-400 py-8">Noch keine Favoriten! Tippe bei einem Spiel auf ☆, um es hier zu speichern.</div>'
-      : '<div class="col-span-full text-center text-zinc-500 py-8">Kein Spiel für diese Suche gefunden.</div>'
+      ? `<div class="col-span-full text-center text-zinc-400 py-8">${t('Noch keine Favoriten! Tippe bei einem Spiel auf ☆, um es hier zu speichern.', 'No favorites yet! Tap ☆ on any game to save it here.')}</div>`
+      : `<div class="col-span-full text-center text-zinc-500 py-8">${t('Kein Spiel für diese Suche gefunden.', 'No games found for this search.')}</div>`
     return
   }
   gEl.innerHTML = items.map(k => {
-    const g = GAMES[k], bd = GAME_BADGES[k], isFav = favs.has(k), inMaint = MAINT_GAMES.has(k)
+    const g = GAMES[k], ge = (LANG === 'en' && I18N_GAMES_EN[k]) ? I18N_GAMES_EN[k] : g, bd = GAME_BADGES[k], isFav = favs.has(k), inMaint = MAINT_GAMES.has(k)
     return `<div onclick="sfx.click();show('${k}')" class="glass rounded-2xl p-4 text-left hover:border-cyan-400 hover:-translate-y-0.5 transition-all flex flex-col justify-between border ${inMaint ? 'border-amber-500/60 opacity-85' : 'border-zinc-800'} group shadow cursor-pointer">
       <div>
         <div class="flex items-start justify-between gap-2 mb-1.5">
           <div class="text-3xl group-hover:scale-110 transition-transform">${g.icon}</div>
           <div class="flex items-center gap-1">
-            ${inMaint ? '<span class="text-[10px] px-2 py-0.5 rounded-full font-bold border text-amber-300 border-amber-500/50 bg-amber-950/40">🛠️ Wartung</span>' : (bd ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold border ${bd[1]}">${bd[0]}</span>` : '')}
-            <button type="button" onclick="toggleFavGame('${k}', event)" class="text-base px-1.5 py-0.5 rounded-lg hover:bg-zinc-800 ${isFav ? 'text-yellow-400' : 'text-zinc-500'}" title="Favorit">${isFav ? '★' : '☆'}</button>
+            ${inMaint ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold border text-amber-300 border-amber-500/50 bg-amber-950/40">${t('🛠️ Wartung', '🛠️ Maint.')}</span>` : (bd ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold border ${bd[1]}">${bd[0]}</span>` : '')}
+            <button type="button" onclick="toggleFavGame('${k}', event)" class="text-base px-1.5 py-0.5 rounded-lg hover:bg-zinc-800 ${isFav ? 'text-yellow-400' : 'text-zinc-500'}" title="${t('Favorit', 'Favorite')}">${isFav ? '★' : '☆'}</button>
           </div>
         </div>
-        <div class="font-black text-white text-sm">${g.name}</div>
-        <div class="text-[11px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${g.desc}</div>
+        <div class="font-black text-white text-sm">${ge.name}</div>
+        <div class="text-[11px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${ge.desc}</div>
       </div>
       <div class="mt-3 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-cyan-400 font-bold">
-        <span>${inMaint ? '🛠️ Kurz pausiert' : 'Jetzt öffnen'}</span><span>→</span>
+        <span>${inMaint ? t('🛠️ Kurz pausiert', '🛠️ Paused') : t('Jetzt öffnen', 'Open Now')}</span><span>→</span>
       </div>
     </div>`
   }).join('')
+  applyLangToDOM(gEl)
 }
 
 VIEWS.lobby = () => `
@@ -3576,8 +3811,9 @@ function renderGameGuide(g) {
 function show(g) {
   if (!VIEWS[g]) { toast('Ansicht wird geladen...'); g = 'lobby' }
   current = g; busy = false
-  $('title').textContent = GAMES[g].icon + ' ' + GAMES[g].name
-  $('desc').textContent = GAMES[g].desc
+  const gInfo = (LANG === 'en' && I18N_GAMES_EN[g]) ? I18N_GAMES_EN[g] : GAMES[g]
+  $('title').textContent = GAMES[g].icon + ' ' + gInfo.name
+  $('desc').textContent = gInfo.desc
   renderGameGuide(g)
   if (typeof stopCryptoLoop === 'function') stopCryptoLoop()
   wheelRot = 0; msg(''); renderHist(); clearInterval(chatTimer); clearInterval(dTimer); clearInterval(pvpTimer); stopSnake(); stopTetris(); cg_ = null; if (cr) { clearInterval(cr.timer); cr = null };
@@ -3600,6 +3836,7 @@ function show(g) {
   if (g !== 'lobby' && g !== 'admin') sb.rpc('hint_game', { g })
   renderNav()
   $('sidebar').classList.add('-translate-x-full')
+  applyLangToDOM($('view'))
 }
 
 /* ================= CHAT, EARN, BOARD, COMMUNITY ETC ================= */
@@ -8228,6 +8465,7 @@ async function handleLogin() {
 
 if ($('registerBtn')) $('registerBtn').addEventListener('click', handleRegister)
 if ($('loginBtn')) $('loginBtn').addEventListener('click', handleLogin)
+setLang(LANG, true)
 
 async function logout() { sfx.click(); try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
 
