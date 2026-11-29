@@ -89,16 +89,23 @@
       </div>
     </div>
     <h1 class="text-3xl font-bold text-center mb-2 grad">Future Gambling</h1>
-    <p class="text-center text-zinc-400 text-sm mb-6">Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino</p>
-    <div id="status" class="mb-6 p-4 rounded-xl text-center text-sm font-medium bg-zinc-800 text-zinc-300">Bereit. Bitte mit E-Mail einloggen oder registrieren.</div>
-    <input id="email" type="email" placeholder="E-Mail-Adresse (für Verifizierung)" class="inp w-full mb-3" />
-    <input id="username" type="text" placeholder="Username (bei Registrierung Pflicht)" class="inp w-full mb-3" />
-    <input id="password" type="password" placeholder="Passwort (min. 6 Zeichen)" class="inp w-full mb-6" />
-    <div class="flex gap-3">
-      <button id="loginBtn" type="button" onclick="handleLogin()" class="btn bg-cyan-600 font-bold shadow-lg hover:bg-cyan-500 active:scale-95">Einloggen</button>
-      <button id="registerBtn" type="button" onclick="handleRegister()" class="btn bg-emerald-600 font-bold shadow-lg hover:bg-emerald-500 active:scale-95">Registrieren</button>
+    <p class="text-center text-zinc-400 text-sm mb-5">Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino</p>
+    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-900/90 border border-zinc-800 mb-4">
+      <button type="button" id="tabLogin" onclick="setAuthMode('login')" class="py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-cyan-600 text-white">Einloggen</button>
+      <button type="button" id="tabRegister" onclick="setAuthMode('register')" class="py-2 rounded-lg text-sm font-bold transition cursor-pointer text-zinc-400 hover:text-white">Registrieren</button>
     </div>
-    <div class="mt-3 flex flex-wrap justify-between items-center gap-2 text-xs">
+    <div id="status" class="mb-5 p-3.5 rounded-xl text-center text-sm font-medium bg-zinc-800 text-zinc-300">Bereit. Bitte einloggen.</div>
+    <input id="email" type="text" autocomplete="email" placeholder="E-Mail oder Legacy-Username" class="inp w-full mb-3" />
+    <div id="usernameWrap" class="hidden mb-3">
+      <input id="username" type="text" autocomplete="username" placeholder="Username (min. 3 Zeichen)" class="inp w-full" />
+    </div>
+    <div class="relative mb-5">
+      <input id="password" type="password" autocomplete="current-password" placeholder="Passwort (min. 6 Zeichen)" class="inp w-full pr-11" />
+      <button type="button" id="passVisBtn" onclick="togglePassVis()" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-sm cursor-pointer" title="Show/Hide">👁️</button>
+    </div>
+    <button id="loginBtn" type="button" onclick="handleLogin()" class="btn w-full bg-cyan-600 font-bold shadow-lg hover:bg-cyan-500 active:scale-95">Einloggen</button>
+    <button id="registerBtn" type="button" onclick="handleRegister()" class="btn w-full bg-emerald-600 font-bold shadow-lg hover:bg-emerald-500 active:scale-95 hidden">Registrieren</button>
+    <div id="authLinksRow" class="mt-3 flex flex-wrap justify-between items-center gap-2 text-xs">
       <button type="button" onclick="resetPasswordEmail()" class="text-cyan-400 hover:text-cyan-300 underline cursor-pointer">🔑 Passwort vergessen?</button>
       <button type="button" onclick="resendVerificationEmail()" class="text-amber-400 hover:text-amber-300 underline cursor-pointer">📧 Bestätigungs-Link erneut senden</button>
     </div>
@@ -376,8 +383,12 @@ const I18N_GAMES_EN = {
 
 const I18N_EXACT = {
   'Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino': 'Fake Money Only • Just for Fun • NextGen Web Casino',
+  'Bereit. Bitte einloggen.': 'Ready. Please log in.',
+  'Bereit. Bitte neuen Account erstellen.': 'Ready. Create your new account.',
   'Bereit. Bitte mit E-Mail einloggen oder registrieren.': 'Ready. Please log in or sign up with your email.',
+  'E-Mail oder Legacy-Username': 'Email or Legacy Username',
   'E-Mail-Adresse (für Verifizierung)': 'Email Address (for verification)',
+  'Username (min. 3 Zeichen)': 'Username (min. 3 characters)',
   'Username (bei Registrierung Pflicht)': 'Username (required for sign up)',
   'Passwort (min. 6 Zeichen)': 'Password (min. 6 characters)',
   'Einloggen': 'Log In',
@@ -664,6 +675,7 @@ function setLang(l, initOnly = false) {
   applyLangToDOM(document.body)
   initI18nObserver()
   if (!initOnly) {
+    if (typeof setAuthMode === 'function' && $('auth-screen') && $('auth-screen').style.display !== 'none') setAuthMode(authMode)
     if (typeof renderNav === 'function' && $('nav')) renderNav()
     if (typeof show === 'function' && $('app') && !$('app').classList.contains('hidden')) show(current)
   }
@@ -8803,9 +8815,69 @@ try {
   }
 } catch (_) {}
 
-// Enter key submit support
-$('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click() })
-$('username').addEventListener('keydown', e => { if (e.key === 'Enter') $('password').focus() })
+let authMode = 'login'
+let regBusy = false
+let loginBusy = false
+let appEntered = false
+
+function setAuthBusy(busy) {
+  ['loginBtn', 'registerBtn', 'tabLogin', 'tabRegister'].forEach(id => {
+    const el = $(id)
+    if (!el) return
+    el.disabled = busy
+    el.classList.toggle('opacity-60', busy)
+    el.classList.toggle('pointer-events-none', busy)
+  })
+}
+
+function setAuthMode(mode, keepStatus = false) {
+  authMode = mode === 'register' ? 'register' : 'login'
+  const isReg = authMode === 'register'
+  if ($('tabLogin')) $('tabLogin').className = 'py-2 rounded-lg text-sm font-bold transition cursor-pointer ' + (!isReg ? 'bg-cyan-600 text-white' : 'text-zinc-400 hover:text-white')
+  if ($('tabRegister')) $('tabRegister').className = 'py-2 rounded-lg text-sm font-bold transition cursor-pointer ' + (isReg ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white')
+  if ($('usernameWrap')) $('usernameWrap').classList.toggle('hidden', !isReg)
+  if ($('loginBtn')) $('loginBtn').classList.toggle('hidden', isReg)
+  if ($('registerBtn')) $('registerBtn').classList.toggle('hidden', !isReg)
+  if ($('authLinksRow')) $('authLinksRow').classList.toggle('hidden', isReg)
+  if ($('email')) {
+    $('email').type = isReg ? 'email' : 'text'
+    $('email').placeholder = isReg ? t('E-Mail-Adresse (für Verifizierung)', 'Email Address (for verification)') : t('E-Mail oder Legacy-Username', 'Email or Legacy Username')
+  }
+  if ($('password')) $('password').autocomplete = isReg ? 'new-password' : 'current-password'
+  if (!keepStatus) {
+    setStatus(isReg ? t('Bereit. Bitte neuen Account erstellen.', 'Ready. Create your new account.') : t('Bereit. Bitte einloggen.', 'Ready. Please log in.'))
+  }
+}
+
+function togglePassVis() {
+  const p = $('password'), b = $('passVisBtn')
+  if (!p) return
+  const show = p.type === 'password'
+  p.type = show ? 'text' : 'password'
+  if (b) b.textContent = show ? '🙈' : '👁️'
+}
+
+function enterApp() {
+  if (appEntered) return
+  appEntered = true
+  $('auth-screen').style.display = 'none'
+  $('app').classList.remove('hidden')
+  if (!$('view').innerHTML) show(current)
+  loadProfile()
+}
+
+// Enter key submit & navigation support
+$('email').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return
+  if (authMode === 'register' && $('username')) $('username').focus()
+  else if ($('password')) $('password').focus()
+})
+$('username').addEventListener('keydown', e => { if (e.key === 'Enter' && $('password')) $('password').focus() })
+$('password').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return
+  if (authMode === 'register') handleRegister()
+  else handleLogin()
+})
 
 function canonicalizeEmail(raw) {
   const e = (raw || '').trim().toLowerCase()
@@ -8823,66 +8895,70 @@ function canonicalizeEmail(raw) {
 function fbErrText(e) {
   const c = (e && e.code) || ''
   if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found') {
-    return 'E-Mail oder Passwort falsch! (Falls du noch keinen Account hast, erst auf "Registrieren" klicken.)'
+    return t('E-Mail oder Passwort falsch! (Falls du noch keinen Account hast, erst auf "Registrieren" klicken.)', 'Incorrect email or password! (If you do not have an account yet, switch to Sign Up first.)')
   }
-  if (c === 'auth/too-many-requests') return 'Zu viele Versuche! Bitte kurz warten oder "Passwort vergessen?" nutzen.'
-  if (c === 'auth/invalid-email') return 'Ungültige E-Mail-Adresse!'
-  if (c === 'auth/email-already-in-use') return 'Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".'
-  return (e && (e.message || e.code)) || 'Unbekannter Fehler'
+  if (c === 'auth/too-many-requests') return t('Zu viele Versuche! Bitte kurz warten oder "Passwort vergessen?" nutzen.', 'Too many attempts! Please wait a moment or use "Forgot Password?".')
+  if (c === 'auth/invalid-email') return t('Ungültige E-Mail-Adresse!', 'Invalid email address!')
+  if (c === 'auth/email-already-in-use') return t('Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".', 'This email is already registered! Use "Log In" or "Forgot Password?".')
+  if (c === 'auth/network-request-failed') return t('Netzwerkfehler bei der Anmeldung. Bitte Verbindung prüfen.', 'Network error during authentication. Please check your connection.')
+  return (e && (e.message || e.code)) || t('Unbekannter Fehler', 'Unknown error')
 }
 
 async function resetPasswordEmail() {
+  if (loginBusy || regBusy) return
   sfx.click()
   const email = (($('email') || {}).value || '').trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte zuerst deine E-Mail-Adresse oben eingeben!', 'error')
-  if (!fbAuth) return setStatus('Firebase Auth nicht geladen.', 'error')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus(t('Bitte zuerst deine E-Mail-Adresse oben eingeben!', 'Please enter your email address above first!'), 'error')
+  if (!fbAuth) return setStatus(t('Firebase Auth nicht geladen.', 'Firebase Auth not loaded.'), 'error')
   try {
     await fbAuth.sendPasswordResetEmail(email)
     sfx.claim()
-    setStatus('🔑 Passwort-Reset-Link wurde an ' + email + ' gesendet! (Auch Spam prüfen)', 'success')
+    setStatus(t('🔑 Passwort-Reset-Link wurde an ' + email + ' gesendet! (Auch Spam prüfen)', '🔑 Password reset link sent to ' + email + '! (Check spam folder too)'), 'success')
   } catch (e) {
     sfx.lose()
-    setStatus('Fehler beim Passwort-Reset: ' + fbErrText(e), 'error')
+    setStatus(t('Fehler beim Passwort-Reset: ', 'Password reset error: ') + fbErrText(e), 'error')
   }
 }
 
 async function resendVerificationEmail() {
+  if (loginBusy || regBusy) return
   sfx.click()
   const email = (($('email') || {}).value || '').trim().toLowerCase()
   const password = ($('password') || {}).value || ''
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || password.length < 6) {
-    return setStatus('Bitte E-Mail und Passwort eingeben, um den Link erneut zu senden.', 'error')
+    return setStatus(t('Bitte E-Mail und Passwort eingeben, um den Link erneut zu senden.', 'Please enter your email and password to resend the verification link.'), 'error')
   }
-  if (!fbAuth) return setStatus('Firebase Auth nicht geladen.', 'error')
+  if (!fbAuth) return setStatus(t('Firebase Auth nicht geladen.', 'Firebase Auth not loaded.'), 'error')
   try {
     const cred = await fbAuth.signInWithEmailAndPassword(email, password)
     await cred.user.reload()
     if (cred.user.emailVerified) {
-      return setStatus('✅ Diese E-Mail ist bereits bestätigt! Du kannst dich jetzt direkt einloggen.', 'success')
+      return setStatus(t('✅ Diese E-Mail ist bereits bestätigt! Du kannst dich jetzt direkt einloggen.', '✅ This email is already verified! You can log in now.'), 'success')
     }
     await cred.user.sendEmailVerification()
+    try { await fbAuth.signOut() } catch (_) {}
     sfx.claim()
-    setStatus('📧 Neuer Bestätigungs-Link wurde an ' + email + ' gesendet!', 'success')
+    setStatus(t('📧 Neuer Bestätigungs-Link wurde an ' + email + ' gesendet!', '📧 New verification link sent to ' + email + '!'), 'success')
   } catch (e) {
     sfx.lose()
     setStatus('❌ ' + fbErrText(e), 'error')
   }
 }
 
-let regBusy = false
 async function handleRegister() {
-  if (regBusy) return
+  if (regBusy || loginBusy) return
   regBusy = true
+  setAuthBusy(true)
   try {
     sfx.click()
-    setStatus('Registrierung wird geprüft...')
+    setStatus(t('Registrierung wird geprüft...', 'Checking registration...'))
     const email = (($('email') || {}).value || '').trim().toLowerCase()
     const canonEmail = canonicalizeEmail(email)
     const username = ($('username').value || '').trim(), password = $('password').value || ''
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus('Bitte eine gültige E-Mail-Adresse eingeben!', 'error')
-    if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.)/i.test(email)) return setStatus('Wegwerf-E-Mails sind nicht erlaubt!', 'error')
-    if (username.length < 3) return setStatus('Username muss min. 3 Zeichen haben', 'error')
-    if (password.length < 6) return setStatus('Passwort muss min. 6 Zeichen haben', 'error')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus(t('Bitte eine gültige E-Mail-Adresse eingeben!', 'Please enter a valid email address!'), 'error')
+    if (/(@future\.local|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.)/i.test(email)) return setStatus(t('Wegwerf-E-Mails sind nicht erlaubt!', 'Disposable email addresses are not allowed!'), 'error')
+    if (username.length < 3 || username.includes('@')) return setStatus(t('Username muss min. 3 Zeichen haben (ohne @)', 'Username must be at least 3 characters (no @)'), 'error')
+    if (password.length < 6) return setStatus(t('Passwort muss min. 6 Zeichen haben', 'Password must be at least 6 characters'), 'error')
 
     const devId = getDeviceId()
     const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: canonEmail })
@@ -8891,7 +8967,7 @@ async function handleRegister() {
       return setStatus('🚫 ' + chkErr.message, 'error')
     }
 
-    setStatus('Erstelle Firebase E-Mail-Account...')
+    setStatus(t('Erstelle Firebase E-Mail-Account...', 'Creating Firebase email account...'))
     let fbUid = null, fbCreatedUser = null
     if (fbAuth) {
       try {
@@ -8902,19 +8978,19 @@ async function handleRegister() {
       } catch (fbErr) {
         if (fbErr.code === 'auth/email-already-in-use') {
           sfx.lose()
-          return setStatus('🚫 Diese E-Mail ist bereits registriert! Nutze "Einloggen" oder "Passwort vergessen?".', 'error')
+          return setStatus('🚫 ' + fbErrText(fbErr), 'error')
         }
         sfx.lose()
-        return setStatus('Firebase Fehler: ' + (fbErr.message || fbErr.code), 'error')
+        return setStatus(t('Firebase Fehler: ', 'Firebase error: ') + fbErrText(fbErr), 'error')
       }
     }
 
-    setStatus('Verknüpfe Spiel-Profil...')
+    setStatus(t('Verknüpfe Spiel-Profil...', 'Linking game profile...'))
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } })
     if (error) {
       if (fbCreatedUser) { try { await fbCreatedUser.delete() } catch (_) {} }
       sfx.lose()
-      setStatus('Fehler: ' + error.message, 'error')
+      setStatus(t('Fehler: ', 'Error: ') + error.message, 'error')
     } else {
       if (data?.user?.id) {
         await sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })
@@ -8922,74 +8998,90 @@ async function handleRegister() {
         await sb.rpc('link_firebase_email', { p_email: canonEmail, p_fb_uid: fbUid || '' }).catch(() => {})
       }
       try { await sb.auth.signOut() } catch (_) {}
+      try { if (fbAuth) await fbAuth.signOut() } catch (_) {}
       sfx.claim()
-      setStatus('📧 Bestätigungs-E-Mail an ' + email + ' gesendet! Bitte Link im Postfach (auch Spam) anklicken und dann einloggen.', 'success')
+      setAuthMode('login', true)
+      setStatus(t('📧 Bestätigungs-E-Mail an ' + email + ' gesendet! Bitte Link im Postfach (auch Spam) anklicken und dann einloggen.', '📧 Verification email sent to ' + email + '! Please click the link in your inbox (check spam) and then log in.'), 'success')
     }
   } finally {
     regBusy = false
+    setAuthBusy(false)
   }
 }
 
 async function handleLogin() {
-  sfx.click()
-  setStatus('Login läuft...')
-  const rawEmail = (($('email') || {}).value || '').trim().toLowerCase()
-  const username = ($('username').value || '').trim(), password = $('password').value || ''
-  const loginEmail = rawEmail || (username.includes('@') ? username.toLowerCase() : '')
-  if ((!loginEmail && !username) || !password) return setStatus('Bitte E-Mail (oder Legacy-Username) und Passwort eingeben', 'error')
-
-  let fbNeedsMigration = false
-  if (loginEmail && fbAuth) {
-    try {
-      const fbCred = await fbAuth.signInWithEmailAndPassword(loginEmail, password)
-      await fbCred.user.reload()
-      if (!fbCred.user.emailVerified) {
-        try { await fbCred.user.sendEmailVerification() } catch (_) {}
-        sfx.lose()
-        return setStatus('⚠️ Bitte bestätige zuerst deine E-Mail-Adresse! Wir haben den Link erneut an ' + loginEmail + ' gesendet.', 'error')
-      }
-    } catch (fbErr) {
-      if (fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/user-not-found') {
-        fbNeedsMigration = true
-      } else {
-        sfx.lose()
-        return setStatus('❌ ' + fbErrText(fbErr), 'error')
-      }
+  if (loginBusy || regBusy) return
+  loginBusy = true
+  setAuthBusy(true)
+  try {
+    sfx.click()
+    setStatus(t('Login läuft...', 'Logging in...'))
+    const ident = (($('email') || {}).value || '').trim()
+    const legacyField = (($('username') || {}).value || '').trim()
+    const password = ($('password') || {}).value || ''
+    const isEmail = ident.includes('@')
+    const loginEmail = isEmail ? ident.toLowerCase() : (legacyField.includes('@') ? legacyField.toLowerCase() : '')
+    const legacyUser = !isEmail ? (ident || legacyField) : legacyField
+    if ((!loginEmail && !legacyUser) || !password) {
+      return setStatus(t('Bitte E-Mail (oder Legacy-Username) und Passwort eingeben', 'Please enter your email (or legacy username) and password'), 'error')
     }
-  }
 
-  let res = await sb.auth.signInWithPassword({ email: loginEmail || fakeEmail(username), password })
-  if (res.error && loginEmail && username) {
-    res = await sb.auth.signInWithPassword({ email: fakeEmail(username), password })
-  }
-  const { data, error } = res
-  if (error) {
-    sfx.lose()
-    setStatus('❌ ' + (fbNeedsMigration ? 'E-Mail oder Passwort falsch! (Falls du neu bist, erst auf "Registrieren" klicken.)' : error.message), 'error')
-  } else if (data && data.session) {
-    if (fbNeedsMigration && loginEmail && fbAuth) {
+    let fbNeedsMigration = false
+    if (loginEmail && fbAuth) {
       try {
-        const fbCred = await fbAuth.createUserWithEmailAndPassword(loginEmail, password)
-        if (fbCred.user) {
-          await fbCred.user.sendEmailVerification().catch(() => {})
-          await sb.rpc('link_firebase_email', { p_email: canonicalizeEmail(loginEmail), p_fb_uid: fbCred.user.uid }).catch(() => {})
-          toast('📧 Account mit Firebase verknüpft! Bitte E-Mail-Postfach bestätigen.')
+        const fbCred = await fbAuth.signInWithEmailAndPassword(loginEmail, password)
+        await fbCred.user.reload()
+        if (!fbCred.user.emailVerified) {
+          try { await fbCred.user.sendEmailVerification() } catch (_) {}
+          sfx.lose()
+          return setStatus(t('⚠️ Bitte bestätige zuerst deine E-Mail-Adresse! Wir haben den Link erneut an ' + loginEmail + ' gesendet.', '⚠️ Please verify your email address first! We resent the link to ' + loginEmail + '.'), 'error')
         }
-      } catch (_) {}
+      } catch (fbErr) {
+        if (fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/wrong-password') {
+          fbNeedsMigration = true
+        } else {
+          sfx.lose()
+          return setStatus('❌ ' + fbErrText(fbErr), 'error')
+        }
+      }
     }
-    if (data.user?.id) {
-      sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password }).catch(() => {})
-      sb.rpc('record_device_login', { dev_id: getDeviceId() }).catch(() => {})
+
+    let res = await sb.auth.signInWithPassword({ email: loginEmail || fakeEmail(legacyUser), password })
+    if (res.error && loginEmail && legacyUser) {
+      res = await sb.auth.signInWithPassword({ email: fakeEmail(legacyUser), password })
     }
-    sfx.claim()
-    $('auth-screen').style.display = 'none'
-    $('app').classList.remove('hidden')
-    if (!$('view').innerHTML) show(current)
-    loadProfile()
+    const { data, error } = res
+    if (error) {
+      sfx.lose()
+      if (!fbNeedsMigration && loginEmail && fbAuth) {
+        setStatus(t('❌ Passwort stimmt nicht mit dem Spiel-Server überein. Falls du dein Passwort gerade per E-Mail zurückgesetzt hast, nutze bitte den Support.', '❌ Password does not match game server. If you just reset your password via email, please contact Support.'), 'error')
+      } else {
+        setStatus(t('❌ E-Mail/Username oder Passwort falsch! (Falls du neu bist, erst auf "Registrieren" klicken.)', '❌ Incorrect email/username or password! (If you are new, switch to Sign Up first.)'), 'error')
+      }
+    } else if (data && data.session) {
+      if (fbNeedsMigration && loginEmail && fbAuth) {
+        try {
+          const fbCred = await fbAuth.createUserWithEmailAndPassword(loginEmail, password)
+          if (fbCred.user) {
+            await fbCred.user.sendEmailVerification().catch(() => {})
+            await sb.rpc('link_firebase_email', { p_email: canonicalizeEmail(loginEmail), p_fb_uid: fbCred.user.uid }).catch(() => {})
+            toast(t('📧 Account mit Firebase verknüpft! Bitte E-Mail-Postfach bestätigen.', '📧 Account linked to Firebase! Please verify your email inbox.'))
+          }
+        } catch (_) {}
+      }
+      if (data.user?.id) {
+        sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password }).catch(() => {})
+        sb.rpc('record_device_login', { dev_id: getDeviceId() }).catch(() => {})
+      }
+      sfx.claim()
+      enterApp()
+    }
+  } finally {
+    loginBusy = false
+    setAuthBusy(false)
   }
 }
 
-// Buttons already use onclick="handleRegister()" and onclick="handleLogin()" in HTML
 try {
   const refP = new URLSearchParams(location.search).get('ref')
   if (refP && refP.trim().length >= 3) localStorage.setItem('fg_pending_ref', refP.trim())
@@ -9001,24 +9093,18 @@ if (ADSTERRA_SCRIPT_URL && $('adsterra_wrap')) {
 }
 
 setLang(LANG, true)
+setAuthMode('login')
 
-async function logout() { sfx.click(); try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
+async function logout() { sfx.click(); appEntered = false; try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
 
 // Auto session restore on initial page load
 sb.auth.getSession().then(({ data }) => {
-  if (data && data.session) {
-    $('auth-screen').style.display = 'none'
-    $('app').classList.remove('hidden')
-    if (!$('view').innerHTML) show(current)
-    loadProfile()
-  }
+  if (data && data.session && !regBusy && !loginBusy) enterApp()
 })
 
 sb.auth.onAuthStateChange((event, session) => {
-  if (!session) return
-  $('auth-screen').style.display = 'none'
-  $('app').classList.remove('hidden')
-  setTimeout(() => { if (!$('view').innerHTML) show(current); loadProfile() }, 0)
+  if (!session || regBusy || loginBusy) return
+  setTimeout(() => enterApp(), 0)
 })
 </script>
 </body>
