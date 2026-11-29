@@ -1,8 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="description" content="Future Gambling - NextGen Web Casino with 70+ games, Global Jackpot, Live Tournaments, Cases & Free FutureCoins. 100% Fake Money, 100% Fun." />
+<meta property="og:title" content="Future Gambling — NextGen Web Casino" />
+<meta property="og:description" content="Play 70+ casino & arcade games for free with FutureCoins, climb daily multiplier tournaments, and crack the Global Pot!" />
+<meta property="og:type" content="website" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Future Gambling" />
@@ -24,7 +28,7 @@
   ::-webkit-scrollbar-track{background:rgba(24,24,27,0.4)}
   ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:9999px}
   ::-webkit-scrollbar-thumb:hover{background:#52525b}
-  body{font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden;background:radial-gradient(1200px 600px at 80% -10%,rgba(34,211,238,.12),transparent),#09090b;color:#fff;margin:0}
+  html,body{font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden;background:radial-gradient(1200px 600px at 80% -10%,rgba(34,211,238,.12),transparent),#09090b;color:#fff;margin:0;max-width:100%}
   .glass{background:rgba(24,24,27,.85);border:1px solid #3f3f46;backdrop-filter:blur(8px)}
   .grad{background:linear-gradient(135deg,#22d3ee,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
   .btn{padding:.75rem 1rem;border-radius:.75rem;font-weight:600;transition:.15s;width:100%;cursor:pointer;user-select:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
@@ -338,9 +342,7 @@ const I18N_GAMES_EN = {
   leagues: { name: 'Season Leagues', desc: 'Bronze to Titan! Weekly leaderboard rewards & badges.' },
   bank: { name: 'Pawn Shop & Loans', desc: 'Pawn luxury items for instant cash or issue loans with interest.' },
   vault: { name: 'VIP Vault', desc: 'Safe savings account with 12h loss protection and 1% daily interest!' },
-  companies: { name: 'Jobs & Businesses', desc: 'Work in player companies (0 FC risk!), use bailout or start a business.' },
-  company_hq: { name: 'My CEO HQ', desc: 'Your company dashboard: balance, margin, resources, upgrades & IPO.' },
-  market: { name: 'Marketplace & Bounties', desc: 'P2P marketplace, B2B supply chains, auctions & public bounties.' },
+  market: { name: 'Marketplace & Bounties', desc: 'P2P marketplace, auctions & public bounties.' },
   inventory: { name: 'My Inventory', desc: 'Manage & redeem your company products, active buffs, cases & luxury goods.' },
   history: { name: 'My Bets', desc: 'Your personal bet history: last 50 rounds, profit curve & best hit.' },
   odds: { name: 'Odds & RTP', desc: 'All win probabilities, multipliers, jackpot odds & RTPs for every game.' },
@@ -442,14 +444,65 @@ const I18N_EXACT = {
   'Deine Antwort...': 'Your answer...',
   '⚡ JETZT SCHNAPPEN!': '⚡ GRAB NOW!',
   '📡 Verbindung unterbrochen – wird wiederhergestellt...': '📡 Connection lost — reconnecting...',
-  '🧪 +100.000 Test-Coins': '🧪 +100,000 Test Coins'
+  '🧪 +100.000 Test-Coins': '🧪 +100,000 Test Coins',
+  '⏰ Stunden-Bonus +50 FC': '⏰ Hourly Bonus +50 FC',
+  '⚡ Stündlicher Mini-Drop (500–10.000 FC)': '⚡ Hourly Mini-Drop (500–10,000 FC)',
+  '🛡️ Rettungsschirm (Verlust-Airbag)': '🛡️ Bailout Shield (Loss Airbag)',
+  '4 % deiner Nettoverluste werden automatisch gespart. Abholbar sobald du unter 100 FC bist!': '4% of your net losses are saved automatically. Claimable whenever you drop below 100 FC!',
+  '💸 Rettungsschirm abholen': '💸 Claim Bailout Shield',
+  '🆘 Notfall-Soforthilfe (0-FC Rettung)': '🆘 Emergency Rescue (0-FC Bailout)',
+  'Guthaben unter 500 FC? Hol dir alle 60 Sekunden gratis +500 FC, damit du immer weiterspielen kannst!': 'Balance under 500 FC? Claim +500 FC free every 60 seconds so you can always keep playing!',
+  '🆘 +500 FC Soforthilfe holen': '🆘 Claim +500 FC Rescue',
+  '👆 Klick-Challenge': '👆 Click Challenge',
+  '10 Sekunden so oft klicken wie möglich – bis 40 Coins.': 'Click as fast as you can for 10 seconds — up to 40 Coins.',
+  '⚡ Reaktionstest': '⚡ Reaction Test',
+  'Klick, sobald der Button grün wird – bis 40 Coins.': 'Click as soon as the button turns green — up to 40 Coins.',
+  '📋 Tagesmissionen': '📋 Daily Missions',
+  '💰 Reichste Spieler': '💰 Richest Players',
+  '🎰 Meist gesetzt': '🎰 Most Wagered',
+  '🏅 Tägliches Multiplikator-Turnier (High-Score-Jagd)': '🏅 Daily Multiplier Tournament (High-Score Hunt)',
+  'Höchster Einzel-Multiplikator des Tages (ab 10 FC Einsatz) · Auszahlung automatisch um 00:00 Uhr!': 'Highest single multiplier of the day (min. 10 FC bet) · Auto-payout at 00:00!',
+  '⏳ Lade Turnier-Top-3...': '⏳ Loading Tournament Top 3...',
+  'Avatare': 'Avatars',
+  'Namensfarben': 'Name Colors',
+  'Titel': 'Titles',
+  'Ziele erreichen und Coins kassieren.': 'Complete milestones and earn FutureCoins.',
+  'Guthaben': 'Balance',
+  'Verfügbar': 'Available',
+  'Gewinn': 'Win',
+  'Verlust': 'Loss',
+  'Einsatz': 'Bet',
+  'Auszahlung': 'Payout',
+  'Runden': 'Rounds',
+  'Zurück': 'Back',
+  'Bestätigen': 'Confirm',
+  'Abbrechen': 'Cancel'
 }
+
+const I18N_PHRASES = [
+  ['Dein Rekord heute:', 'Your best today:'],
+  ['Nächstes Daily in', 'Next Daily in'],
+  ['Abholen +', 'Claim +'],
+  ['Reset in ', 'Resets in '],
+  ['1. Platz:', '1st Place:'],
+  ['2. Platz:', '2nd Place:'],
+  ['3. Platz:', '3rd Place:'],
+  ['Gestrige Sieger (ausgezahlt):', 'Yesterday’s Winners (paid out):'],
+  ['Dein persönliches Spiel-Historien-Buch', 'Your personal bet history'],
+  ['Alle Gewinnchancen, Multiplikatoren', 'All win odds, multipliers'],
+  ['Sicheres Sparkonto mit 12h Verlust-Schutz', 'Safe savings vault with 12h loss protection'],
+  ['Investiere in deine Freunde!', 'Invest in your friends!'],
+  ['Bronze bis Titan!', 'Bronze to Titan!']
+]
 
 function trText(str) {
   if (LANG !== 'en' || !str) return str
   const trimmed = str.trim()
   if (I18N_EXACT[trimmed]) return str.replace(trimmed, I18N_EXACT[trimmed])
   let out = str
+  for (const [de, en] of I18N_PHRASES) {
+    if (out.includes(de)) out = out.split(de).join(en)
+  }
   if (out.includes('Favoriten (')) out = out.replace('Favoriten (', 'Favorites (')
   if (out.includes('Noch keine aktuellen Gewinne')) out = '🏆 No recent wins yet — start a round!'
   if (out.includes('Noch keine Big Wins')) out = 'No Big Wins (≥ 10×) yet — be the first! 🏆'
@@ -739,9 +792,7 @@ const GAMES = {
   leagues:   { icon: '🏆', name: 'Season-Ligen', desc: 'Bronze bis Titan! Wöchentliche Ranglisten-Belohnungen & Abzeichen.', page: true },
   bank:      { icon: '💳', name: 'Pfandhaus & Kredite', desc: 'Verpfände Luxusgüter für Sofort-Cash oder vergib Kredite mit Zinsen.', page: true },
   vault:     { icon: '💎', name: 'VIP Tresor', desc: 'Sicheres Sparkonto mit 12h Verlust-Schutz und 1% täglichen Zinsen!', page: true },
-  companies:  { icon: '💼', name: 'Jobs & Arbeitsmarkt', desc: 'Arbeite in Spieler-Firmen (0 FC Einsatz!), nutze den Rettungsschirm oder gründe ein Business.', page: true },
-  company_hq: { icon: '🏛️', name: 'Mein CEO-HQ', desc: 'Dein eigener Firmen-Screen: Bilanz, Marge, Rohstoffe, Wartung, Tier-Upgrades & Börsengang (IPO).', page: true },
-  market:     { icon: '🛒', name: 'Marktplatz & Bounties', desc: 'P2P-Marktplatz, B2B-Lieferketten, Auktionen & öffentliches Auftragsbrett.', page: true },
+  market:     { icon: '🛒', name: 'Marktplatz & Bounties', desc: 'P2P-Marktplatz, Auktionen & öffentliches Auftragsbrett.', page: true },
   inventory:  { icon: '🎒', name: 'Mein Inventar', desc: 'Alle deine Firmen-Produkte, aktive Buffs, Mystery-Kisten & Luxusgüter verwalten & einlösen.', page: true },
   history:   { icon: '📜', name: 'Meine Wetten', desc: 'Dein persönliches Spiel-Historien-Buch: letzte 50 Runden, Gewinnkurve & bester Treffer.', page: true },
   odds:      { icon: '📊', name: 'Chancen & Quoten', desc: 'Alle Gewinnchancen, Multiplikatoren, Jackpot-Quoten & RTPs für jedes Spiel & jeden Slot.', page: true },
@@ -912,8 +963,7 @@ const NAVGROUPS = [
   ['🃏', 'Tisch & Karten', ['blackjack', 'roulette', 'poker', 'baccarat', 'dragon', 'war', 'sicbo', 'hilo']],
   ['⚡', 'Schnellspiele', ['penalty', 'coinflip', 'dice', 'cyberrace', 'horses', 'bomb', 'darts', 'wheel', 'keno', 'lucky7', 'doors', 'number', 'rps', 'double', 'allin']],
   ['⚔️', 'PvP & Arcade', ['duel', 'chess', 'versus', 'snake', 'typing', 'trivia', 'tetris']],
-  ['🏢', 'Firmen & Wirtschaft', ['companies', 'company_hq', 'market']],
-  ['💎', 'Bank & Wirtschaft', ['vault', 'stocks', 'bank', 'luxury', 'forbes']],
+  ['💎', 'Bank & Wirtschaft', ['vault', 'stocks', 'bank', 'market', 'luxury', 'forbes']],
   ['🌍', 'Community & Ruhm', ['chat', 'hof', 'board', 'leagues', 'clanhq', 'community', 'court', 'votes', 'friends', 'players', 'feed']],
   ['👤', 'Konto & Boni', ['inventory', 'earn', 'bp', 'ach', 'shop', 'stats', 'history', 'odds', 'admin']]
 ]
@@ -1031,7 +1081,7 @@ const LOBBY_MAP = {
   table: ['blackjack', 'roulette', 'poker', 'baccarat', 'dragon', 'war', 'sicbo', 'hilo'],
   fast: ['penalty', 'coinflip', 'dice', 'cyberrace', 'horses', 'bomb', 'darts', 'wheel', 'keno', 'lucky7', 'doors', 'number', 'rps', 'double', 'allin'],
   pvp: ['duel', 'chess', 'versus', 'snake', 'typing', 'trivia', 'tetris'],
-  eco: ['companies', 'company_hq', 'market', 'inventory', 'vault', 'stocks', 'bank', 'luxury', 'forbes', 'hof', 'leagues', 'history', 'earn', 'bp']
+  eco: ['market', 'inventory', 'vault', 'stocks', 'bank', 'luxury', 'forbes', 'hof', 'leagues', 'history', 'earn', 'bp']
 }
 const GAME_BADGES = {
   slots: ['🏆 Global Pot', 'text-yellow-300 border-yellow-500/40 bg-yellow-950/30'],
@@ -1141,6 +1191,11 @@ VIEWS.lobby = () => `
       </button>
     </div>
 
+    <!-- Live Top-3 Multiplier Tournament Widget -->
+    <div id="lobby_tourney_widget" class="glass rounded-2xl p-3.5 border border-yellow-500/40 bg-gradient-to-r from-yellow-950/20 via-zinc-900/90 to-amber-950/20">
+      <div class="text-xs text-zinc-400">⏳ Lade Turnier-Top-3...</div>
+    </div>
+
     <!-- Search & Category Tabs -->
     <div class="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
       <div id="lobby_tabs" class="flex gap-1.5 overflow-x-auto pb-1" style="scrollbar-width:none;-webkit-overflow-scrolling:touch"></div>
@@ -1198,12 +1253,41 @@ async function claimHourlyDrop() {
       : `⚡ Stündlicher Mini-Drop: +${Number(data.reward).toLocaleString('de-DE')} FC!`)
   }
 }
+async function loadLobbyTourneyWidget() {
+  const el = $('lobby_tourney_widget')
+  if (!el) return
+  try {
+    const d = await call('daily_mult_board', {}, true)
+    if (!d) return
+    const top = (d.top || []).slice(0, 3)
+    const hrs = Math.floor((d.secs_left || 0) / 3600), mins = Math.floor(((d.secs_left || 0) % 3600) / 60)
+    const medals = ['🥇', '🥈', '🥉']
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black text-yellow-300 uppercase">🏅 ${t('Tägliches Multiplikator-Turnier (Top 3)', 'Daily Multiplier Tournament (Top 3)')}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 border border-yellow-500/40 text-yellow-200 font-mono">⏳ ${hrs}h ${mins}m</span>
+        </div>
+        <button onclick="sfx.click();show('board')" class="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 cursor-pointer">${t('Alle Ränge →', 'Full Leaderboard →')}</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        ${top.length ? top.map((x, i) => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/40 border border-zinc-800">
+            <span class="truncate">${medals[i]} ${nm(x)} <span class="text-[10px] text-zinc-500">(${esc(x.game)})</span></span>
+            <b class="text-yellow-300 font-mono shrink-0">${Number(x.best_mult).toFixed(2)}×</b>
+          </div>`).join('') : `<div class="col-span-full text-center text-zinc-500 py-1">${t('Heute noch keine qualifizierten Gewinne (ab 10 FC Einsatz).', 'No qualified wins today yet (min. 10 FC bet).')}</div>`}
+      </div>`
+  } catch (_) {}
+}
 PAGEINIT.lobby = () => {
   renderLobbyGrid()
   loadLobbyLiveTicker()
+  loadLobbyTourneyWidget()
   startMiniDropClock()
   if (lobbyTickerTimer) clearInterval(lobbyTickerTimer)
-  lobbyTickerTimer = setInterval(() => { if (current === 'lobby') loadLobbyLiveTicker() }, 25000)
+  lobbyTickerTimer = setInterval(() => {
+    if (current === 'lobby') { loadLobbyLiveTicker(); loadLobbyTourneyWidget() }
+  }, 25000)
 }
 
 /* ================= CHANCEN & QUOTEN (ALLE SPIELE & SLOTS) ================= */
@@ -3878,12 +3962,41 @@ const nm = u => `<span class="cursor-pointer" data-u="${esc(u.username)}" onclic
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const BADGE = { admin: '🛡️', mod: '🔧', vip: '⭐', legend: '🔥' }
 
-VIEWS.earn = () => `<div class="grid grid-cols-2 gap-3 mb-5">
-  <div id="dailybox" class="glass rounded-xl p-4 text-center col-span-2">Lade...</div>
-  <button class="btn bg-cyan-600" onclick="claimHourly()">⏰ Stunden-Bonus +50</button></div>
-  <div class="glass rounded-xl p-4 mb-3"><b>👆 Klick-Challenge</b><div class="text-xs text-zinc-400 mb-3">10 Sekunden so oft klicken wie möglich – bis 40 Coins.</div><button id="clickbtn" class="btn bg-emerald-600" onclick="clickGame()">Start</button></div>
-  <div class="glass rounded-xl p-4"><b>⚡ Reaktionstest</b><div class="text-xs text-zinc-400 mb-3">Klick, sobald der Button grün wird – bis 40 Coins.</div><button id="reactbtn" class="btn bg-zinc-700" onclick="reactGame()">Start</button></div>
+VIEWS.earn = () => `
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+    <div id="dailybox" class="glass rounded-xl p-4 text-center md:col-span-2">Lade...</div>
+    <button class="btn bg-cyan-600 hover:bg-cyan-500" onclick="claimHourly()">⏰ Stunden-Bonus +50 FC</button>
+    <button class="btn bg-amber-500 hover:bg-amber-400 text-black font-black" onclick="claimHourlyDrop()">⚡ Stündlicher Mini-Drop (500–10.000 FC)</button>
+  </div>
+
+  <!-- ALWAYS-PLAY RESCUE & BAILOUT CENTER -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+    <div class="glass rounded-2xl p-4 border border-emerald-500/40 bg-emerald-950/15">
+      <div class="text-xs font-black uppercase text-emerald-300">🛡️ Rettungsschirm (Verlust-Airbag)</div>
+      <div class="text-2xl font-black font-mono text-white my-1" id="earn_cb_pot">...</div>
+      <div class="text-xs text-zinc-400 mb-3">4 % deiner Nettoverluste werden automatisch gespart. Abholbar sobald du unter 100 FC bist!</div>
+      <button onclick="claimCashbackPot()" class="btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">💸 Rettungsschirm abholen</button>
+    </div>
+    <div class="glass rounded-2xl p-4 border border-rose-500/40 bg-rose-950/15">
+      <div class="text-xs font-black uppercase text-rose-300">🆘 Notfall-Soforthilfe (0-FC Rettung)</div>
+      <div class="text-2xl font-black font-mono text-white my-1">+500 FC</div>
+      <div class="text-xs text-zinc-400 mb-3">Guthaben unter 500 FC? Hol dir alle 60 Sekunden gratis +500 FC, damit du immer weiterspielen kannst!</div>
+      <button onclick="claimEmergencyRescue()" class="btn bg-rose-600 hover:bg-rose-500 text-white text-xs font-black">🆘 +500 FC Soforthilfe holen</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+    <div class="glass rounded-xl p-4"><b>👆 Klick-Challenge</b><div class="text-xs text-zinc-400 mb-3">10 Sekunden so oft klicken wie möglich – bis 40 Coins.</div><button id="clickbtn" class="btn bg-emerald-600" onclick="clickGame()">Start</button></div>
+    <div class="glass rounded-xl p-4"><b>⚡ Reaktionstest</b><div class="text-xs text-zinc-400 mb-3">Klick, sobald der Button grün wird – bis 40 Coins.</div><button id="reactbtn" class="btn bg-zinc-700" onclick="reactGame()">Start</button></div>
+  </div>
   <div id="missions" class="mt-4"></div>`
+
+async function claimEmergencyRescue() {
+  sfx.click()
+  const { data, error } = await sb.rpc('claim_emergency_rescue')
+  if (error) return toast('⏳ ' + error.message)
+  if (data) { sfx.claim(); setBalance(data.balance); toast('🆘 Rettungsschirm: +' + Number(data.reward).toLocaleString('de-DE') + ' FC!') }
+}
 
 async function claimHourly() { const { data, error } = await sb.rpc('claim_hourly'); if (error) return toast(error.message); sfx.claim(); setBalance(data.balance); toast('⏰ +' + data.reward + ' Coins') }
 async function mini(kind, score) { const { data, error } = await sb.rpc('claim_mini', { mini_kind: kind, mini_score: score }); if (error) return toast(error.message); sfx.claim(); setBalance(data.balance); toast('🎉 +' + data.reward + ' Coins') }
@@ -3892,6 +4005,7 @@ function reactGame() { sfx.click(); const b = $('reactbtn'); if (!rg) { b.textCo
 
 PAGEINIT.earn = async () => {
   loadMissions()
+  if ($('earn_cb_pot') && ME) $('earn_cb_pot').textContent = Number(ME.cashback_pot || 0).toLocaleString('de-DE') + ' FC'
   const box = $('dailybox'); if (!box) return
   const { data: d, error: derr } = await sb.rpc('daily_status')
   if (derr) { box.innerHTML = '⚠️ Daily-Fehler: ' + esc(derr.message); return }
@@ -6027,7 +6141,7 @@ function renderCycleBanner(cycle) {
   </div>`
 }
 
-VIEWS.companies = () => `
+const _OLD_VIEWS_COMPANIES = () => `
   <div id="comp_box" class="space-y-4 text-zinc-400">Lade Firmen &amp; Arbeitsmarkt...</div>
   <div id="task_modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="task_modal_body" class="glass rounded-2xl p-6 max-w-md w-full border-2 border-cyan-500/60 shadow-2xl space-y-4"></div>
@@ -6618,7 +6732,7 @@ async function manageComp(cid, act, val = 0) {
 async function claimCashbackPot() {
   sfx.click()
   const d = await call('cashback_claim', {})
-  if (d) { sfx.win(); setBalance(d.balance); toast('🛡️ Rettungsschirm: +' + Number(d.amt).toLocaleString('de-DE') + ' FC erhalten!'); loadCompanies() }
+  if (d) { sfx.win(); setBalance(d.balance); toast('🛡️ Rettungsschirm: +' + Number(d.amt).toLocaleString('de-DE') + ' FC erhalten!'); if (current === 'earn') PAGEINIT.earn() }
 }
 async function buyCompShare(cid, qty) {
   sfx.click()
@@ -6751,7 +6865,7 @@ async function leaveAlliance(cid) {
 }
 
 /* ================= DEDICATED SCREEN: MEIN CEO-HQ ================= */
-VIEWS.company_hq = () => `
+const _OLD_VIEWS_COMPANY_HQ = () => `
   <div id="hq_box" class="space-y-4 text-zinc-400">Lade CEO-Kommandozentrale...</div>
   <div id="task_modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="task_modal_body" class="glass rounded-2xl p-6 max-w-md w-full border-2 border-cyan-500/60 shadow-2xl space-y-4"></div>
@@ -7036,7 +7150,7 @@ function startSiteTutorial() {
       }, nav: 'lobby' },
       { title: '📊 Chancen & Historie', text: 'Unter <b>📊 Chancen &amp; Quoten</b> siehst du exakte Wahrscheinlichkeiten für alle 69+ Spiele &amp; 14 Slots. Unter <b>📜 Meine Wetten</b> liegt deine persönliche Gewinnkurve.', nav: 'odds' },
       { title: '📈 Echtes Krypto-Trading', text: 'Im <b>Krypto-Hebel</b> siehst du 6 Live-Coins mit Kauf-Linie &amp; Liquidations-Linie. Setze Long oder Short und verkaufe zum perfekten Zeitpunkt!', nav: 'crypto' },
-      { title: '💼 Nie pleite dank Firmen-Jobs', text: 'Geht dein Guthaben aus, starte im <b>Arbeitsmarkt</b> eine 0-FC-Schicht bei anderen Spielern oder hol deinen <b>Rettungsschirm</b> ab!', nav: 'companies' }
+      { title: '🛡️ Nie pleite dank Rettungsschirm', text: 'Geht dein Guthaben aus, hol dir unter <b>Coins verdienen</b> deine <b>0-FC Notfall-Soforthilfe (+500 FC)</b>, den <b>Stündlichen Mini-Drop</b> oder deinen <b>Rettungsschirm</b> ab!', nav: 'earn' }
     ]
   }
   renderTutBox()
@@ -7374,6 +7488,7 @@ async function renderAdminGodTab(c) {
             </div>
           </div>
           <button onclick="godResetCooldowns()" class="btn bg-cyan-700 hover:bg-cyan-600 text-xs font-black">⏱️ ALLE Cooldowns für ALLE Spieler resetten (Daily/Hourly/Spin)</button>
+          <button onclick="admToggleMyDeviceBypass()" class="btn bg-purple-700 hover:bg-purple-600 text-xs font-black">🔓 Mein Gerät für Alt-Accounts freischalten / sperren (Admin)</button>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button onclick="godRainOnline()" class="btn bg-emerald-700 hover:bg-emerald-600 text-[11px] font-black">🌧️ Online-Geldregen</button>
             <button onclick="godTaxAll()" class="btn bg-rose-700 hover:bg-rose-600 text-[11px] font-black">💸 Reichen-Steuer</button>
@@ -7451,6 +7566,16 @@ async function godResetCooldowns() {
   sfx.click()
   const d = await call('admin_reset_all_cooldowns', {})
   if (d) { sfx.claim(); toast('⏱️ Alle Cooldowns für alle Spieler zurückgesetzt!') }
+}
+async function admToggleMyDeviceBypass() {
+  sfx.click()
+  const d = await call('admin_toggle_device_bypass', { dev_id: getDeviceId() })
+  if (d) {
+    sfx.claim()
+    toast(d.enabled
+      ? '🔓 Dein Gerät ist jetzt für Alt-Accounts freigeschaltet! (Nur Admin-Gerät)'
+      : '🔒 Geräte-Bypass wieder deaktiviert (1-Account-Schutz aktiv).')
+  }
 }
 
 async function loadGodRawSettings() {
