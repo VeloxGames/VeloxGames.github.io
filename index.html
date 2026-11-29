@@ -158,33 +158,6 @@
 
 <!-- APP -->
 <div id="app" class="hidden min-h-screen">
-  <!-- UNIFIED LIVE BANNERS STACK (Sauber rechts neben der Sidebar, überlappt nie!) -->
-  <div id="live-banners" class="md:ml-64 sticky top-0 z-40 flex flex-col">
-    <div id="live-drop-banner" class="hidden bg-gradient-to-r from-yellow-500 via-amber-400 to-yellow-500 text-black px-4 py-2 text-center text-sm font-black shadow-lg flex flex-wrap items-center justify-center gap-3 border-b border-yellow-200">
-      <span id="live-drop-text">🎟️ GOLDREGEN!</span>
-      <button id="live-drop-btn" onclick="claimLiveDrop()" class="bg-black text-yellow-300 hover:bg-zinc-900 px-3 py-1 rounded-lg text-xs font-black shadow cursor-pointer">⚡ JETZT SCHNAPPEN!</button>
-    </div>
-
-    <div id="live-quiz-banner" class="hidden bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-700 text-white px-4 py-2 text-sm font-bold shadow-lg flex flex-wrap items-center justify-center gap-2 border-b border-purple-400/50">
-      <span id="live-quiz-q">🎤 QUIZ: ...</span>
-      <input id="live-quiz-ans" placeholder="Deine Antwort..." class="inp py-1 px-2 text-xs w-40 bg-black/40 border-purple-300/40" onkeydown="if(event.key==='Enter')submitQuizAnswer()">
-      <button onclick="submitQuizAnswer()" class="bg-yellow-400 text-black hover:bg-yellow-300 px-3 py-1 rounded-lg text-xs font-black cursor-pointer">Antworten!</button>
-    </div>
-
-    <div id="happy-hour-banner" class="hidden bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-black px-4 py-1.5 text-center text-xs font-black shadow border-b border-amber-600/30">
-      ⚡ GOLDEN HAPPY HOUR AKTIV! Alle Gewinne werden mit <span id="hh-mult">1.5×</span> multipliziert! (<span id="hh-secs">600</span>s)
-    </div>
-
-    <div id="offlineBanner" class="hidden bg-amber-500 text-black px-4 py-1.5 text-center text-xs font-black shadow border-b border-amber-700/40">
-      📡 Verbindung unterbrochen – wird wiederhergestellt...
-    </div>
-
-    <div id="serverBanner" class="hidden bg-gradient-to-r from-red-600 via-amber-600 to-red-600 text-white px-4 py-2 text-center text-sm font-bold shadow flex items-center justify-between">
-      <div class="flex-1 text-center" id="serverBannerText">📢 Server-Ankündigung</div>
-      <button onclick="$('serverBanner').classList.add('hidden')" class="text-xs bg-black/30 hover:bg-black/50 px-2 py-0.5 rounded cursor-pointer">✕</button>
-    </div>
-  </div>
-
   <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 glass z-40 flex flex-col p-4 transition-transform -translate-x-full md:translate-x-0">
     <div class="flex items-center justify-between mb-3">
       <div class="text-xl font-extrabold grad">Future Gambling</div>
@@ -226,15 +199,44 @@
     </div>
   </aside>
 
-  <header class="md:hidden sticky top-0 z-30 glass flex items-center justify-between px-4 py-3">
-    <button onclick="toggleMenu()" class="text-2xl">☰</button>
-    <span class="grad font-bold">Future Gambling</span>
-    <div class="flex items-center gap-2.5">
-      <button onclick="toggleLang()" class="text-xs px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 font-bold" id="langBtnMobile">🇬🇧 EN</button>
-      <button onclick="toggleSound()" class="text-base" id="soundBtnMobile">🔊</button>
-      <span class="text-emerald-400 font-bold">🪙 <span id="balance2">0</span></span>
+  <!-- UNIFIED TOP STACK: Mobile Header + Live Banners (never overlap!) -->
+  <div class="sticky top-0 z-30 md:ml-64 flex flex-col">
+    <header class="md:hidden glass flex items-center justify-between px-4 py-3">
+      <button onclick="toggleMenu()" class="text-2xl">☰</button>
+      <span class="grad font-bold">Future Gambling</span>
+      <div class="flex items-center gap-2.5">
+        <button onclick="toggleLang()" class="text-xs px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 font-bold" id="langBtnMobile">🇬🇧 EN</button>
+        <button onclick="toggleSound()" class="text-base" id="soundBtnMobile">🔊</button>
+        <span class="text-emerald-400 font-bold">🪙 <span id="balance2">0</span></span>
+      </div>
+    </header>
+
+    <div id="live-banners" class="flex flex-col">
+      <div id="live-drop-banner" class="hidden bg-gradient-to-r from-yellow-500 via-amber-400 to-yellow-500 text-black px-4 py-2 text-center text-sm font-black shadow-lg flex flex-wrap items-center justify-center gap-3 border-b border-yellow-200">
+        <span id="live-drop-text">🎟️ GOLDREGEN!</span>
+        <button id="live-drop-btn" onclick="claimLiveDrop()" class="bg-black text-yellow-300 hover:bg-zinc-900 px-3 py-1 rounded-lg text-xs font-black shadow cursor-pointer">⚡ JETZT SCHNAPPEN!</button>
+      </div>
+
+      <div id="live-quiz-banner" class="hidden bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-700 text-white px-4 py-2 text-sm font-bold shadow-lg flex flex-wrap items-center justify-center gap-2 border-b border-purple-400/50">
+        <span id="live-quiz-q">🎤 QUIZ: ...</span>
+        <input id="live-quiz-ans" placeholder="Deine Antwort..." class="inp py-1 px-2 text-xs w-40 bg-black/40 border-purple-300/40" onkeydown="if(event.key==='Enter')submitQuizAnswer()">
+        <button onclick="submitQuizAnswer()" class="bg-yellow-400 text-black hover:bg-yellow-300 px-3 py-1 rounded-lg text-xs font-black cursor-pointer">Antworten!</button>
+      </div>
+
+      <div id="happy-hour-banner" class="hidden bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-black px-4 py-1.5 text-center text-xs font-black shadow border-b border-amber-600/30">
+        ⚡ GOLDEN HAPPY HOUR AKTIV! Alle Gewinne werden mit <span id="hh-mult">1.5×</span> multipliziert! (<span id="hh-secs">600</span>s)
+      </div>
+
+      <div id="offlineBanner" class="hidden bg-amber-500 text-black px-4 py-1.5 text-center text-xs font-black shadow border-b border-amber-700/40">
+        📡 Verbindung unterbrochen – wird wiederhergestellt...
+      </div>
+
+      <div id="serverBanner" class="hidden bg-gradient-to-r from-red-600 via-amber-600 to-red-600 text-white px-4 py-2 text-center text-sm font-bold shadow flex items-center justify-between">
+        <div class="flex-1 text-center" id="serverBannerText">📢 Server-Ankündigung</div>
+        <button onclick="$('serverBanner').classList.add('hidden')" class="text-xs bg-black/30 hover:bg-black/50 px-2 py-0.5 rounded cursor-pointer">✕</button>
+      </div>
     </div>
-  </header>
+  </div>
 
   <main class="md:ml-64 p-4 md:p-8">
     <div class="max-w-7xl mx-auto">
@@ -259,9 +261,9 @@
 </div>
 
 <!-- ALWAYS-VISIBLE A-ADS BANNER (outside #app so A-ADS bot detects it immediately!) -->
-<footer id="ad_footer" class="w-full py-4 px-4 border-t border-zinc-800/60 bg-zinc-950/95 text-center" style="position:relative;z-index:50;display:block;">
+<footer id="ad_footer" class="w-full py-4 px-4 border-t border-zinc-800/60 bg-zinc-950/95 text-center" style="position:relative;z-index:20;display:block;">
   <!-- BEGIN AADS AD UNIT 2463685 -->
-  <div id="frame" style="width: 100%; margin: auto; position: relative; z-index: 50; display: block;">
+  <div id="frame" style="width: 100%; margin: auto; position: relative; z-index: 20; display: block;">
     <iframe data-aa='2463685' src='https://acceptable.a-ads.com/2463685/?size=Adaptive'
             style='border:0; padding:0; width:728px; max-width:100%; height:90px; overflow:hidden; display:block; margin:auto;'></iframe>
     <div style="width:728px; max-width:100%; margin:auto; text-align:right;">
@@ -8862,6 +8864,7 @@ function enterApp() {
   appEntered = true
   $('auth-screen').style.display = 'none'
   $('app').classList.remove('hidden')
+  if ($('ad_footer')) $('ad_footer').classList.add('md:pl-64')
   if (!$('view').innerHTML) show(current)
   loadProfile()
 }
