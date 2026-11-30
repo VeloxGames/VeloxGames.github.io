@@ -192,7 +192,7 @@
         <button onclick="redeemPromo()" class="btn bg-purple-600 hover:bg-purple-500 text-xs font-black px-2.5 py-1.5" style="width:auto">OK</button>
       </div>
       <button id="testRefillBtn" onclick="testRefill(100000)" class="hidden btn bg-cyan-700 hover:bg-cyan-600 text-white font-bold col-span-2 text-xs" style="padding:.45rem">🧪 +100.000 Test-Coins</button>
-      <button id="rescueSidebarBtn" onclick="claimEmergencyRescue()" class="hidden btn bg-rose-600 hover:bg-rose-500 text-white col-span-2 text-xs font-black animate-pulse" style="padding:.45rem">🆘 +500 FC Rettung</button>
+      <button id="rescueSidebarBtn" onclick="claimCashbackPot()" class="hidden btn bg-rose-600 hover:bg-rose-500 text-white col-span-2 text-xs font-black animate-pulse" style="padding:.45rem">🛡️ Rettung (10% Verluste)</button>
       <button onclick="claimDaily()" class="btn bg-yellow-500 text-black col-span-2" style="padding:.5rem">🎁 Daily abholen</button>
       <button onclick="show('support')" class="btn bg-indigo-600 hover:bg-indigo-500 text-white col-span-2 text-xs font-bold" style="padding:.4rem">🎫 Call Admin / Support</button>
       <button onclick="logout()" class="btn bg-zinc-800" style="padding:.4rem;font-size:.8rem">Logout</button>
@@ -1000,7 +1000,7 @@ function toggleMenu() { $('sidebar').classList.toggle('-translate-x-full') }
 
 function setBalance(n) {
   n = Number(n) || 0
-  if ($('rescueSidebarBtn')) $('rescueSidebarBtn').classList.toggle('hidden', n >= 500)
+  if ($('rescueSidebarBtn')) $('rescueSidebarBtn').classList.toggle('hidden', n >= 100)
   const from = balance, t0 = performance.now(); balance = n
   ;(function step(t) {
     const k = Math.min(1, (t - t0) / 500), v = Math.round(from + (n - from) * k)
