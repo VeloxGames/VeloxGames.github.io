@@ -2259,7 +2259,7 @@ function slotDone(d) {
   else if (net > 0) sfx.win()
   else if (net < 0) sfx.lose()
   refreshAllSlotPots()
-  if (typeof loadJackpot === 'function') loadJackpot()
+  if (typeof refreshGlobalJpTicker === 'function') refreshGlobalJpTicker()
 }
 
 function updateGlobalPotTicketBadge() {
