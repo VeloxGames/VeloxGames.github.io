@@ -2320,21 +2320,21 @@ async function slotSpin() {
   const isMega = d.payout >= bet * 20
   const isNearMiss = !isJp && !isMega && d.payout <= bet && Math.random() < 0.14
   const doTease = isJp || isMega || isNearMiss
-  const sp = doTease ? [240, 200] : ({ normal: [380, 220], fast: [140, 85], turbo: [0, 0] }[slotSpeed] || [380, 220])
+  const sp = doTease ? [420, 320] : ({ normal: [380, 220], fast: [140, 85], turbo: [0, 0] }[slotSpeed] || [380, 220])
   const useSpin = doTease || slotSpeed !== 'turbo'
   if (useSpin) cells.forEach(c => c.classList.add('spinning'))
-  const iv = !useSpin ? [] : cells.map(c => setInterval(() => { c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]); sfx.spin() }, 65))
+  const iv = !useSpin ? [] : cells.map(c => setInterval(() => { c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]); sfx.spin() }, doTease ? 90 : 65))
 
   async function dramaticFinalTease(targetCells) {
     if (stageEl) {
-      stageEl.style.transition = 'box-shadow .35s ease'
+      stageEl.style.transition = 'box-shadow .4s ease'
       stageEl.style.boxShadow = '0 0 42px rgba(250,204,21,0.55)'
     }
     targetCells.forEach(c => { if (c) { c.style.borderColor = '#facc15'; c.style.boxShadow = '0 0 24px rgba(250,204,21,0.55)' } })
-    const delays = [85, 115, 155, 210, 285, 385, 510]
+    const delays = [110, 145, 190, 245, 315, 400, 500, 620, 760, 920]
     for (const ms of delays) {
       targetCells.forEach(c => { if (c) c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]) })
-      sfx.spin()
+      sfx.click()
       await sleep(ms)
     }
     targetCells.forEach(c => { if (c) { c.style.borderColor = ''; c.style.boxShadow = '' } })
