@@ -1020,10 +1020,10 @@ function setBalance(n) {
   n = Number(n) || 0
   if ($('rescueSidebarBtn')) $('rescueSidebarBtn').classList.toggle('hidden', n >= 100)
   const now = Date.now()
-  if (now - _lastJpRefresh > 4000) {
+  if (now - _lastJpRefresh > 3000) {
     _lastJpRefresh = now
-    if (typeof loadJackpot === 'function') loadJackpot()
-    if (typeof refreshAllSlotPots === 'function' && current === 'slots') refreshAllSlotPots()
+    if (typeof refreshGlobalJpTicker === 'function') refreshGlobalJpTicker()
+    if (typeof refreshAllSlotPots === 'function' && (current === 'slots' || current === 'lobby')) refreshAllSlotPots()
   }
   const from = balance, t0 = performance.now(); balance = n
   ;(function step(t) {
