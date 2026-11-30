@@ -2309,19 +2309,45 @@ async function slotSpin() {
   sfx.bet()
   busy = true; lastBet = bet; $('spinbtn').disabled = true; msg('')
   document.querySelectorAll('.reel').forEach(c => c.classList.remove('win-hit', 'stop'))
+  const stageEl = $('stage')
+  if (stageEl) stageEl.style.boxShadow = ''
   const backendMachine = slotCur === 'barlines' ? 'mega' : slotCur
   const d = M.customId ? await call('custom_slot_play', { sid: M.customId, bet_amount: bet }) : await call('slot_play', { machine: backendMachine, bet_amount: bet })
   if (!d) { busy = false; $('spinbtn').disabled = false; return }
   const arr = d.result.split(' ').map(Number), cells = [...document.querySelectorAll('.reel')]
   if (slotCur === 'scratch') { scr = { d, arr, done: new Set() }; cells.forEach(c => { c.textContent = '❔' }); return }
-  const sp = { normal: [380, 220], fast: [140, 85], turbo: [0, 0] }[slotSpeed] || [380, 220]
-  if (slotSpeed !== 'turbo') cells.forEach(c => c.classList.add('spinning'))
-  const iv = slotSpeed === 'turbo' ? [] : cells.map(c => setInterval(() => { c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]); sfx.spin() }, 65))
+  const isJp = !!d.jackpot
+  const sp = isJp ? [260, 220] : ({ normal: [380, 220], fast: [140, 85], turbo: [0, 0] }[slotSpeed] || [380, 220])
+  const useSpin = isJp || slotSpeed !== 'turbo'
+  if (useSpin) cells.forEach(c => c.classList.add('spinning'))
+  const iv = !useSpin ? [] : cells.map(c => setInterval(() => { c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]); sfx.spin() }, 65))
+
+  async function dramaticFinalTease(targetCells) {
+    if (stageEl) {
+      stageEl.style.transition = 'box-shadow .3s ease, border-color .3s ease'
+      stageEl.style.boxShadow = '0 0 48px rgba(250,204,21,0.65)'
+    }
+    const statusEl = $('msg')
+    if (statusEl) { statusEl.textContent = t('⚡ JACKPOT SPANNUNG... ⚡', '⚡ JACKPOT INCOMING... ⚡'); statusEl.style.color = '#facc15' }
+    const delays = [90, 120, 160, 210, 280, 380]
+    for (const ms of delays) {
+      targetCells.forEach(c => { if (c) c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]) })
+      sfx.spin()
+      await sleep(ms)
+    }
+    if (stageEl) stageEl.style.boxShadow = ''
+  }
+
   if (M.rows === 3) {
     const winSym = M.sym[(arr[0] - 1) % M.sym.length]
     const winRow = Math.floor(Math.random() * 3)
     for (let col = 0; col < 5; col++) {
-      await sleep(col === 0 ? sp[0] : sp[1])
+      if (isJp && col === 4) {
+        const colCells = [0, 1, 2].map(r => { const idx = r * 5 + col; clearInterval(iv[idx]); return cells[idx] })
+        await dramaticFinalTease(colCells)
+      } else {
+        await sleep(col === 0 ? sp[0] : sp[1])
+      }
       for (let row = 0; row < 3; row++) {
         const idx = row * 5 + col
         clearInterval(iv[idx])
@@ -2339,8 +2365,13 @@ async function slotSpin() {
     }
   } else {
     for (let i = 0; i < cells.length; i++) {
-      await sleep(i === 0 ? sp[0] : sp[1])
-      clearInterval(iv[i])
+      if (isJp && i === cells.length - 1) {
+        clearInterval(iv[i])
+        await dramaticFinalTease([cells[i]])
+      } else {
+        await sleep(i === 0 ? sp[0] : sp[1])
+        clearInterval(iv[i])
+      }
       cells[i].classList.remove('spinning')
       cells[i].innerHTML = fmtSym(M.sym[(arr[i] - 1) % M.sym.length])
       cells[i].classList.add('stop')
