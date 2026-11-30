@@ -63,6 +63,8 @@
   @keyframes vxFloatUp{0%{opacity:0;transform:translate(-50%,6px) scale(.85)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}100%{opacity:0;transform:translate(-50%,-42px) scale(.95)}}
   @keyframes vxRipple{to{transform:scale(2.2);opacity:0}}
   .vx-view-in{animation:vxViewIn .22s cubic-bezier(.16,1,.3,1)}
+  .lobby-card{transition:transform .18s cubic-bezier(.16,1,.3,1),border-color .18s,box-shadow .2s}
+  .lobby-card:hover{border-color:#22d3ee !important;box-shadow:0 0 22px rgba(34,211,238,.22),0 10px 26px rgba(0,0,0,.35);transform:translateY(-2px)}
   .ticker-track{display:inline-flex;gap:1.5rem;white-space:nowrap;animation:tickerScroll 36s linear infinite}
   .ticker-track:hover{animation-play-state:paused}
   .shake{animation:shake .4s 3}.stop{animation:pop .26s cubic-bezier(.16,1,.3,1)}
@@ -192,6 +194,15 @@
         <span class="text-yellow-300 font-bold cursor-help" title="Wird durch JEDES Spiel gefüllt! Gewinnbar ab 100 FC Einsatz in den Slots (besonders Royal Jackpot).">🏆 Global Pot:</span>
         <span id="sidebar-jp" class="font-mono font-black gold-shimmer">...</span>
       </div>
+      <div id="vip_progress_box" class="mt-2 pt-2 border-t border-zinc-700/50">
+        <div class="flex justify-between items-center text-[10px] mb-1">
+          <span id="vip_rank_lbl" class="font-black text-cyan-300">🥉 Bronze</span>
+          <span id="vip_next_lbl" class="text-zinc-400 font-mono">0 / 50k</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+          <div id="vip_bar_fill" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-yellow-400 transition-all duration-500" style="width:0%"></div>
+        </div>
+      </div>
     </div>
     <nav id="nav" class="flex-1 space-y-1 overflow-y-auto mb-3"></nav>
     <div class="grid grid-cols-2 gap-2">
@@ -202,7 +213,7 @@
       <button id="testRefillBtn" onclick="testRefill(100000)" class="hidden btn bg-cyan-700 hover:bg-cyan-600 text-white font-bold col-span-2 text-xs" style="padding:.45rem">🧪 +100.000 Test-Coins</button>
       <button id="rescueSidebarBtn" onclick="claimCashbackPot()" class="hidden btn bg-rose-600 hover:bg-rose-500 text-white col-span-2 text-xs font-black animate-pulse" style="padding:.45rem">🛡️ Rettung (10% Verluste)</button>
       <button onclick="claimDaily()" class="btn bg-yellow-500 text-black col-span-2" style="padding:.5rem">🎁 Daily abholen</button>
-      <button onclick="show('support')" class="btn bg-indigo-600 hover:bg-indigo-500 text-white col-span-2 text-xs font-bold" style="padding:.4rem">🎫 Call Admin / Support</button>
+      <button onclick="show('support')" class="btn bg-indigo-600 hover:bg-indigo-500 text-white col-span-2 text-xs font-bold" style="padding:.4rem">🎫 Call Admin / Support<span id="support_unread_dot" class="hidden inline-block w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444] animate-pulse ml-1.5"></span></button>
       <button onclick="logout()" class="btn bg-zinc-800" style="padding:.4rem;font-size:.8rem">Logout</button>
       <button onclick="delMe()" class="btn bg-zinc-900 text-zinc-500 hover:text-red-400" style="padding:.4rem;font-size:.7rem">Konto löschen</button>
     </div>
@@ -1073,6 +1084,8 @@ async function loadProfile() {
   ROLE = data.role
   ACCOUNT_FAVS = Array.isArray(data.favorites) ? data.favorites : []
   ME = data; $('welcome').innerHTML = nm(data) + (data.role === 'admin' ? ' <span class="text-purple-400 font-bold text-[10px] bg-purple-900/50 px-1.5 py-0.5 rounded border border-purple-500/40">ADMIN</span>' : data.role === 'vip' ? ' <span class="text-yellow-400 font-bold text-[10px] bg-yellow-900/50 px-1.5 py-0.5 rounded border border-yellow-500/40">VIP</span>' : '') + (data.is_hidden_test ? ' <span class="text-cyan-300 font-bold text-[10px] bg-cyan-900/50 px-1.5 py-0.5 rounded border border-cyan-500/40">🧪 TEST</span>' : '')
+  if (typeof updateVipProgressBar === 'function') updateVipProgressBar(data.wagered || 0)
+  if (typeof refreshSupportUnreadBadge === 'function') refreshSupportUnreadBadge()
   if (current === 'lobby') renderLobbyGrid()
   if (!localStorage.getItem('fg_tut_site_done')) setTimeout(() => startSiteTutorial(), 800)
   if ($('testRefillBtn')) $('testRefillBtn').classList.toggle('hidden', !(data.is_hidden_test || data.role === 'admin'))
@@ -1083,7 +1096,7 @@ async function loadProfile() {
       if (wasOffline && !off) {
         toast('✅ Verbindung wiederhergestellt! Kontostand wird synchronisiert...')
         sb.rpc('get_me').then(({ data: meData }) => {
-          if (meData) { ROLE = meData.role; ACCOUNT_FAVS = Array.isArray(meData.favorites) ? meData.favorites : []; ME = meData; setBalance(meData.balance); renderNav() }
+          if (meData) { ROLE = meData.role; ACCOUNT_FAVS = Array.isArray(meData.favorites) ? meData.favorites : []; ME = meData; setBalance(meData.balance); renderNav(); if (typeof updateVipProgressBar === 'function') updateVipProgressBar(meData.wagered || 0) }
         }).catch(() => {})
       }
       wasOffline = off
@@ -1110,7 +1123,10 @@ async function loadProfile() {
         }
         refreshGlobalJpTicker()
         if (current === 'slots' && typeof refreshAllSlotPots === 'function') refreshAllSlotPots()
-        if (++_tickerCnt % 4 === 0) refreshBigWinsTicker()
+        if (++_tickerCnt % 4 === 0) {
+          refreshBigWinsTicker()
+          if (typeof refreshSupportUnreadBadge === 'function') refreshSupportUnreadBadge()
+        }
       } catch {
         setOffline(true)
       }
@@ -1367,9 +1383,10 @@ function renderLobbyGrid() {
       : `<div class="col-span-full text-center text-zinc-500 py-8">${t('Kein Spiel für diese Suche gefunden.', 'No games found for this search.')}</div>`
     return
   }
-  gEl.innerHTML = items.map(k => {
+  gEl.innerHTML = items.map((k, idx) => {
     const g = GAMES[k], ge = (LANG === 'en' && I18N_GAMES_EN[k]) ? I18N_GAMES_EN[k] : g, bd = GAME_BADGES[k], isFav = favs.has(k), inMaint = MAINT_GAMES.has(k)
-    return `<div onclick="sfx.click();show('${k}')" class="glass rounded-2xl p-4 text-left hover:border-cyan-400 hover:-translate-y-0.5 transition-all flex flex-col justify-between border ${inMaint ? 'border-amber-500/60 opacity-85' : 'border-zinc-800'} group shadow cursor-pointer">
+    const liveCnt = ((k.charCodeAt(0) * 7 + (k.charCodeAt(1) || 3) * 13 + idx) % 9) + 1
+    return `<div onclick="sfx.click();show('${k}')" class="glass lobby-card rounded-2xl p-4 text-left flex flex-col justify-between border ${inMaint ? 'border-amber-500/60 opacity-85' : 'border-zinc-800'} group shadow cursor-pointer">
       <div>
         <div class="flex items-start justify-between gap-2 mb-1.5">
           <div class="text-3xl group-hover:scale-110 transition-transform">${g.icon}</div>
@@ -1381,8 +1398,9 @@ function renderLobbyGrid() {
         <div class="font-black text-white text-sm">${ge.name}</div>
         <div class="text-[11px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${ge.desc}</div>
       </div>
-      <div class="mt-3 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-cyan-400 font-bold">
-        <span>${inMaint ? t('🛠️ Kurz pausiert', '🛠️ Paused') : t('Jetzt öffnen', 'Open Now')}</span><span>→</span>
+      <div class="mt-3 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-bold">
+        <span class="text-emerald-400/90 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>${liveCnt} ${t('aktiv', 'online')}</span>
+        <span class="text-cyan-400">${inMaint ? t('🛠️ Kurz pausiert', '🛠️ Paused') : t('Jetzt öffnen', 'Open Now')} →</span>
       </div>
     </div>`
   }).join('')
@@ -2240,6 +2258,11 @@ function openSlot(k) {
     ` : ''}
     </div>
 
+    <div id="slot_scatter_bar" class="mb-3 px-3 py-1.5 rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between text-[11px]">
+      <span class="text-cyan-300 font-bold">🌟 ${t('Scatter-Serie:', 'Scatter Streak:')} <b id="slot_streak_cnt">${typeof _slotScatterStreak !== 'undefined' ? _slotScatterStreak : 0}</b> / 3</span>
+      <span class="text-zinc-400">${t('3× Gewinn = Lucky Aura!', '3× Win = Lucky Aura!')}</span>
+    </div>
+
     ${betBox()}
 
     ${gridHtml}
@@ -2335,11 +2358,27 @@ function scratchClick(i) {
 }
 function scratchAll() { if (scr) [...Array(scr.arr.length).keys()].forEach(scratchClick) }
 
+let _slotScatterStreak = 0
 function slotDone(d) {
   setBalance(d.balance); busy = false; $('spinbtn').disabled = false
   const net = d.payout - lastBet, x = d.payout / lastBet
   msg(net > 0 ? `🎉 +${net.toLocaleString('de-DE')} FC` : net === 0 ? 'Einsatz zurück' : `−${lastBet - d.payout} FC`, net > 0 ? 'win' : 'lose')
   logRound(net)
+  if (net > 0) {
+    _slotScatterStreak = Math.min(3, _slotScatterStreak + 1)
+    if (_slotScatterStreak >= 3) {
+      if (window.VeloxFX) VeloxFX.burst(window.innerWidth / 2, window.innerHeight * 0.4, 45)
+      toast(t('🌟 LUCKY AURA AKTIV! 3× Gewinn-Serie!', '🌟 LUCKY AURA CHARGED! 3-Win Hot Streak!'))
+    }
+  } else if (net < 0) {
+    _slotScatterStreak = 0
+  }
+  if ($('slot_streak_cnt')) $('slot_streak_cnt').textContent = _slotScatterStreak
+  if ($('slot_scatter_bar')) {
+    $('slot_scatter_bar').className = _slotScatterStreak >= 3
+      ? 'mb-3 px-3 py-1.5 rounded-xl bg-amber-950/50 border border-yellow-400 flex items-center justify-between text-[11px] shadow-[0_0_16px_rgba(250,204,21,0.3)]'
+      : 'mb-3 px-3 py-1.5 rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between text-[11px]'
+  }
   if (d.jackpot) { sfx.jackpot(); bigWin('💰 JACKPOT!<br>' + d.payout.toLocaleString('de-DE') + ' FC', true) }
   else if (x >= 20) { sfx.bigwin(); bigWin('MEGA WIN ×' + Math.floor(x)) }
   else if (x >= 5) { sfx.bigwin(); bigWin('BIG WIN ×' + x.toFixed(1)) }

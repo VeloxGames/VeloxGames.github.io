@@ -162,3 +162,37 @@
 
   window.VeloxFX = { burst, floatText }
 })()
+
+/* VIP Level Progress Bar & Support Unread Badge */
+window.updateVipProgressBar = function (wagered) {
+  const w = Math.max(0, Number(wagered) || 0)
+  const tiers = [
+    { name: '🥉 Bronze', min: 0, next: 50000 },
+    { name: '🥈 Silver', min: 50000, next: 250000 },
+    { name: '🥇 Gold', min: 250000, next: 1000000 },
+    { name: '💎 Diamond', min: 1000000, next: 5000000 },
+    { name: '👑 Velox Legend', min: 5000000, next: 25000000 },
+    { name: '⚡ Immortal', min: 25000000, next: 25000000 }
+  ]
+  let cur = tiers[0]
+  for (const t of tiers) { if (w >= t.min) cur = t }
+  const pct = cur.next > cur.min ? Math.min(100, Math.round(((w - cur.min) / (cur.next - cur.min)) * 100)) : 100
+  const fmtK = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : n
+  const lbl = document.getElementById('vip_rank_lbl')
+  const nxt = document.getElementById('vip_next_lbl')
+  const bar = document.getElementById('vip_bar_fill')
+  if (lbl) lbl.textContent = cur.name
+  if (nxt) nxt.textContent = cur.next > cur.min ? `${fmtK(w)} / ${fmtK(cur.next)}` : 'MAX'
+  if (bar) bar.style.width = `${pct}%`
+}
+
+window.refreshSupportUnreadBadge = async function () {
+  const dot = document.getElementById('support_unread_dot')
+  if (!dot || typeof sb === 'undefined') return
+  try {
+    const { data, error } = await sb.rpc('list_support_tickets')
+    if (error || !Array.isArray(data)) return
+    const hasUnread = data.some(tk => (typeof ROLE !== 'undefined' && ROLE === 'admin') ? tk.status === 'open' : tk.status === 'replied')
+    dot.classList.toggle('hidden', !hasUnread)
+  } catch (_) {}
+}
