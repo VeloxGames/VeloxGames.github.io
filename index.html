@@ -2358,8 +2358,6 @@ async function slotSpin() {
     if (stageEl) stageEl.style.boxShadow = ''
   }
 
-  const stepWait = doTease ? 950 : baseSp
-
   if (M.rows === 3) {
     const winSym = M.sym[(arr[0] - 1) % M.sym.length]
     const winRow = Math.floor(Math.random() * 3)
@@ -2369,7 +2367,7 @@ async function slotSpin() {
         colCells.forEach((_, r) => clearInterval(iv[r * 5 + col]))
         await decelerateFinalReel(colCells)
       } else {
-        await sleep(doTease ? stepWait : (col === 0 ? baseSp : Math.round(baseSp * 0.75)))
+        await sleep(col === 0 ? baseSp : Math.round(baseSp * 0.75))
         colCells.forEach((_, r) => clearInterval(iv[r * 5 + col]))
       }
       for (let row = 0; row < 3; row++) {
@@ -2394,7 +2392,7 @@ async function slotSpin() {
         clearInterval(iv[i])
         await decelerateFinalReel([cells[i]])
       } else {
-        await sleep(doTease ? stepWait : (i === 0 ? baseSp : Math.round(baseSp * 0.75)))
+        await sleep(i === 0 ? baseSp : Math.round(baseSp * 0.75))
         clearInterval(iv[i])
       }
       cells[i].classList.remove('spinning')
