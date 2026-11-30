@@ -22,20 +22,21 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="fx.js" defer></script>
 <style>
   *{box-sizing:border-box}
   ::-webkit-scrollbar{width:6px;height:6px}
   ::-webkit-scrollbar-track{background:rgba(24,24,27,0.4)}
   ::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:9999px}
   ::-webkit-scrollbar-thumb:hover{background:#52525b}
-  html,body{font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden;background:radial-gradient(1200px 600px at 80% -10%,rgba(34,211,238,.12),transparent),#09090b;color:#fff;margin:0;max-width:100%}
-  .glass{background:rgba(24,24,27,.85);border:1px solid #3f3f46;backdrop-filter:blur(8px)}
+  html,body{font-family:system-ui,-apple-system,sans-serif;overflow-x:hidden;background:radial-gradient(1200px 600px at 80% -10%,rgba(34,211,238,.14),transparent),radial-gradient(900px 500px at 10% 110%,rgba(52,211,153,.08),transparent),#09090b;color:#fff;margin:0;max-width:100%}
+  .glass{background:rgba(24,24,27,.86);border:1px solid rgba(82,82,91,.75);backdrop-filter:blur(10px);box-shadow:0 8px 32px rgba(0,0,0,.28)}
   .grad{background:linear-gradient(135deg,#22d3ee,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .btn{padding:.75rem 1rem;border-radius:.75rem;font-weight:600;transition:.15s;width:100%;cursor:pointer;user-select:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
-  .btn:hover{filter:brightness(1.15)} .btn:active{transform:scale(.97)} .btn:disabled{opacity:.5;cursor:not-allowed}
-  .nav{display:flex;align-items:center;gap:.75rem;width:100%;padding:.45rem .75rem;border-radius:.75rem;color:#a1a1aa;text-align:left;transition:.15s;border:1px solid transparent;font-size:.9rem;touch-action:manipulation}
-  .nav:hover{background:#27272a;color:#fff} .nav.on{background:linear-gradient(135deg,rgba(34,211,238,.2),rgba(52,211,153,.2));color:#fff;border-color:#0e7490}
-  .inp{background:#18181b;border:1px solid #3f3f46;border-radius:.75rem;padding:.65rem .9rem;outline:none;color:#fff;min-width:0;touch-action:manipulation}
+  .btn{padding:.75rem 1rem;border-radius:.75rem;font-weight:600;transition:transform .14s cubic-bezier(.16,1,.3,1),filter .15s,box-shadow .15s;width:100%;cursor:pointer;user-select:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;position:relative;overflow:hidden}
+  .btn:hover{filter:brightness(1.14);box-shadow:0 6px 18px rgba(0,0,0,.28)} .btn:active{transform:scale(.96)} .btn:disabled{opacity:.5;cursor:not-allowed}
+  .nav{display:flex;align-items:center;gap:.75rem;width:100%;padding:.45rem .75rem;border-radius:.75rem;color:#a1a1aa;text-align:left;transition:all .16s ease;border:1px solid transparent;font-size:.9rem;touch-action:manipulation}
+  .nav:hover{background:#27272a;color:#fff;transform:translateX(2px)} .nav.on{background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(52,211,153,.2));color:#fff;border-color:#0e7490;box-shadow:0 0 14px rgba(34,211,238,.15)}
+  .inp{background:#18181b;border:1px solid #3f3f46;border-radius:.75rem;padding:.65rem .9rem;outline:none;color:#fff;min-width:0;touch-action:manipulation;transition:border-color .15s,box-shadow .15s}
   @media (max-width: 1024px){
     .btn{min-height:2.75rem;padding:.7rem .95rem}
     .inp, select.inp{font-size:16px !important;min-height:2.75rem}
@@ -43,21 +44,25 @@
     #adm_tabs button{flex:0 0 auto;white-space:nowrap}
     .reel{width:3.6rem;height:4.5rem;font-size:2.1rem}
   }
-  .inp:focus{border-color:#22d3ee}
+  .inp:focus{border-color:#22d3ee;box-shadow:0 0 0 2px rgba(34,211,238,.18)}
   #adm_tab_content .inp{padding:.6rem .85rem !important;font-size:.9rem !important;min-height:2.5rem !important;line-height:1.3 !important}
   #adm_tab_content select.inp{padding-right:1.75rem !important}
   #adm_tab_content .btn{min-height:2.4rem}
-  .reel{width:5rem;height:6rem;display:flex;align-items:center;justify-content:center;font-size:3rem;background:#18181b;border:1px solid #3f3f46;border-radius:1rem}
+  .reel{width:5rem;height:6rem;display:flex;align-items:center;justify-content:center;font-size:3rem;background:linear-gradient(180deg,#18181b,#09090b);border:1px solid #3f3f46;border-radius:1rem;box-shadow:inset 0 2px 10px rgba(0,0,0,.6)}
   .sel{outline:2px solid #22d3ee}
   .kc{padding:.55rem 0;border-radius:.5rem;background:#18181b;border:1px solid #3f3f46;font-weight:700;transition:.15s}
   .kc.on{outline:2px solid #22d3ee}.kc.drawn{background:#52525b}.kc.hit{background:#16a34a}
-  @keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+  @keyframes pop{0%{transform:scale(.25);opacity:0}60%{transform:scale(1.16);opacity:1}100%{transform:scale(1)}}
   @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
   @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-4px,-2px)}}
   @keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+  @keyframes vxViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes vxFloatUp{0%{opacity:0;transform:translate(-50%,6px) scale(.85)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}100%{opacity:0;transform:translate(-50%,-42px) scale(.95)}}
+  @keyframes vxRipple{to{transform:scale(2.2);opacity:0}}
+  .vx-view-in{animation:vxViewIn .22s cubic-bezier(.16,1,.3,1)}
   .ticker-track{display:inline-flex;gap:1.5rem;white-space:nowrap;animation:tickerScroll 36s linear infinite}
   .ticker-track:hover{animation-play-state:paused}
-  .shake{animation:shake .4s 3}.stop{animation:pop .25s}
+  .shake{animation:shake .4s 3}.stop{animation:pop .26s cubic-bezier(.16,1,.3,1)}
   .nhead{display:flex;justify-content:space-between;align-items:center;width:100%;padding:.4rem .6rem;margin-top:.5rem;font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:#71717a}
   .nhead:hover{color:#d4d4d8}
   .vpc{width:3.6rem;height:5rem;border-radius:.6rem;background:#fafafa;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;cursor:pointer;position:relative}
