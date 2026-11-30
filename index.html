@@ -662,6 +662,7 @@ function applyLangToDOM(root = document.body) {
       if (el.getAttribute('placeholder') !== nextPh) el.setAttribute('placeholder', nextPh)
     })
   } finally {
+    if (_i18nObs) _i18nObs.takeRecords()
     _i18nBusy = false
   }
 }
@@ -670,29 +671,42 @@ function initI18nObserver() {
   if (_i18nObs || typeof MutationObserver === 'undefined') return
   _i18nObs = new MutationObserver(muts => {
     if (_i18nBusy || LANG !== 'en') return
-    for (const m of muts) {
-      if (m.type === 'characterData' && m.target) {
-        const n = m.target
-        if (n.parentElement && !['SCRIPT', 'STYLE'].includes(n.parentElement.tagName)) {
-          n._deVal = n.nodeValue
-          const next = trText(n._deVal)
-          if (n.nodeValue !== next) n.nodeValue = next
-        }
-      } else if (m.type === 'childList' && m.addedNodes.length) {
-        for (const nd of m.addedNodes) {
-          if (nd.nodeType === 1) applyLangToDOM(nd)
-          else if (nd.nodeType === 3 && nd.parentElement && !['SCRIPT', 'STYLE'].includes(nd.parentElement.tagName)) {
-            nd._deVal = nd.nodeValue
-            const next = trText(nd._deVal)
-            if (nd.nodeValue !== next) nd.nodeValue = next
+    _i18nBusy = true
+    try {
+      for (const m of muts) {
+        if (m.type === 'childList' && m.addedNodes.length) {
+          for (const nd of m.addedNodes) {
+            if (nd.nodeType === 1) {
+              const walker = document.createTreeWalker(nd, NodeFilter.SHOW_TEXT, null)
+              let n
+              while ((n = walker.nextNode())) {
+                const p = n.parentElement
+                if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue
+                if (n._deVal === undefined) n._deVal = n.nodeValue
+                const next = trText(n._deVal)
+                if (n.nodeValue !== next) n.nodeValue = next
+              }
+              nd.querySelectorAll && nd.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+                if (el._dePh === undefined) el._dePh = el.getAttribute('placeholder') || ''
+                const nextPh = trText(el._dePh)
+                if (el.getAttribute('placeholder') !== nextPh) el.setAttribute('placeholder', nextPh)
+              })
+            } else if (nd.nodeType === 3 && nd.parentElement && !['SCRIPT', 'STYLE'].includes(nd.parentElement.tagName)) {
+              if (nd._deVal === undefined) nd._deVal = nd.nodeValue
+              const next = trText(nd._deVal)
+              if (nd.nodeValue !== next) nd.nodeValue = next
+            }
           }
         }
       }
+    } finally {
+      if (_i18nObs) _i18nObs.takeRecords()
+      _i18nBusy = false
     }
   })
-  ;['app', 'auth-screen', 'mystery-spin-modal', 'troll-jp-modal', 'lockdown-overlay', 'toast'].forEach(id => {
+  ;['view', 'msg', 'hist', 'live-banners', 'toast', 'mystery-spin-modal', 'troll-jp-modal', 'lockdown-overlay'].forEach(id => {
     const el = $(id)
-    if (el) _i18nObs.observe(el, { childList: true, subtree: true, characterData: true })
+    if (el) _i18nObs.observe(el, { childList: true, subtree: true })
   })
 }
 
