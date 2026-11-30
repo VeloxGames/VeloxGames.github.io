@@ -1131,7 +1131,12 @@ async function loadProfile() {
           refreshBigWinsTicker()
           if (typeof refreshSupportUnreadBadge === 'function') refreshSupportUnreadBadge()
           sb.rpc('get_me').then(({ data: meData }) => {
-            if (meData) { ME = meData; if (typeof updateVipProgressBar === 'function') updateVipProgressBar(meData.wagered || 0) }
+            if (meData) {
+              const prevW = Number(ME?.wagered) || 0
+              ME = meData
+              ME.wagered = Math.max(prevW, Number(meData.wagered) || 0)
+              if (typeof updateVipProgressBar === 'function') updateVipProgressBar(ME.wagered)
+            }
           }).catch(() => {})
         }
       } catch {
@@ -5334,6 +5339,10 @@ async function buyMysteryCase(cid, cnt = 1) {
   const d = await call('case_buy', { case_type: cid, cnt })
   if (!d) return
   setBalance(d.balance)
+  if (typeof ME === 'object' && ME) {
+    ME.wagered = (Number(ME.wagered) || 0) + (cObj.cost * cnt)
+    if (typeof updateVipProgressBar === 'function') updateVipProgressBar(ME.wagered)
+  }
   sfx.claim()
   toast(`🛒 ${cnt}× ${cObj.name} gekauft!${d.discounted ? ' (🎟️ 20% Rabatt eingelöst!)' : ''} (Jetzt ${d.qty}× oben im Inventar)`)
   loadCaseInventory()
@@ -5404,20 +5413,23 @@ async function openMysteryCase(cid) {
   const spinSec = caseTurbo ? 0.55 : 4.8
   if (roller) {
     roller.className = 'flex items-center gap-2 w-max'
+    roller.style.willChange = 'transform'
     roller.style.transition = 'none'
-    roller.style.transform = 'translateX(0px)'
+    roller.style.transform = 'translate3d(0,0,0)'
     roller.innerHTML = items.map(it => `
-      <div class="w-20 h-20 shrink-0 rounded-xl flex flex-col items-center justify-center border-2" style="border-color:${it.col};background:${it.col}18">
+      <div style="width:80px;height:80px;flex-shrink:0;border-color:${it.col};background:${it.col}18" class="rounded-xl flex flex-col items-center justify-center border-2">
         <div class="text-3xl leading-none">${it.icon}</div>
         <div class="text-[10px] font-mono font-black mt-1" style="color:${it.col}">${it.mult}</div>
       </div>`).join('')
     const parentW = roller.parentElement ? roller.parentElement.clientWidth : 400
     const tileStride = 88 // 80px width + 8px gap
-    const jitter = Math.floor((Math.random() - 0.5) * 32)
-    const targetX = (winIdx * tileStride + 40) - (parentW / 2) + jitter
-    roller.offsetHeight // force reflow
-    roller.style.transition = `transform ${spinSec}s cubic-bezier(0.06, 0.88, 0.14, 1)`
-    roller.style.transform = `translateX(-${Math.max(0, targetX)}px)`
+    const jitter = Math.floor((Math.random() - 0.5) * 28)
+    const targetX = Math.max(0, (winIdx * tileStride + 40) - (parentW / 2) + jitter)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!roller) return
+      roller.style.transition = `transform ${spinSec}s cubic-bezier(0.06, 0.88, 0.14, 1)`
+      roller.style.transform = `translate3d(-${targetX}px,0,0)`
+    }))
   }
 
   // Slowing down tick sounds (4.8s normal or 0.55s turbo)
