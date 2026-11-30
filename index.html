@@ -2317,24 +2317,27 @@ async function slotSpin() {
   const arr = d.result.split(' ').map(Number), cells = [...document.querySelectorAll('.reel')]
   if (slotCur === 'scratch') { scr = { d, arr, done: new Set() }; cells.forEach(c => { c.textContent = '❔' }); return }
   const isJp = !!d.jackpot
-  const sp = isJp ? [260, 220] : ({ normal: [380, 220], fast: [140, 85], turbo: [0, 0] }[slotSpeed] || [380, 220])
-  const useSpin = isJp || slotSpeed !== 'turbo'
+  const isMega = d.payout >= bet * 20
+  const isNearMiss = !isJp && !isMega && d.payout <= bet && Math.random() < 0.14
+  const doTease = isJp || isMega || isNearMiss
+  const sp = doTease ? [240, 200] : ({ normal: [380, 220], fast: [140, 85], turbo: [0, 0] }[slotSpeed] || [380, 220])
+  const useSpin = doTease || slotSpeed !== 'turbo'
   if (useSpin) cells.forEach(c => c.classList.add('spinning'))
   const iv = !useSpin ? [] : cells.map(c => setInterval(() => { c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]); sfx.spin() }, 65))
 
   async function dramaticFinalTease(targetCells) {
     if (stageEl) {
-      stageEl.style.transition = 'box-shadow .3s ease, border-color .3s ease'
-      stageEl.style.boxShadow = '0 0 48px rgba(250,204,21,0.65)'
+      stageEl.style.transition = 'box-shadow .35s ease'
+      stageEl.style.boxShadow = '0 0 42px rgba(250,204,21,0.55)'
     }
-    const statusEl = $('msg')
-    if (statusEl) { statusEl.textContent = t('⚡ JACKPOT SPANNUNG... ⚡', '⚡ JACKPOT INCOMING... ⚡'); statusEl.style.color = '#facc15' }
-    const delays = [90, 120, 160, 210, 280, 380]
+    targetCells.forEach(c => { if (c) { c.style.borderColor = '#facc15'; c.style.boxShadow = '0 0 24px rgba(250,204,21,0.55)' } })
+    const delays = [85, 115, 155, 210, 285, 385, 510]
     for (const ms of delays) {
       targetCells.forEach(c => { if (c) c.innerHTML = fmtSym(M.sym[Math.floor(Math.random() * M.sym.length)]) })
       sfx.spin()
       await sleep(ms)
     }
+    targetCells.forEach(c => { if (c) { c.style.borderColor = ''; c.style.boxShadow = '' } })
     if (stageEl) stageEl.style.boxShadow = ''
   }
 
@@ -2342,7 +2345,7 @@ async function slotSpin() {
     const winSym = M.sym[(arr[0] - 1) % M.sym.length]
     const winRow = Math.floor(Math.random() * 3)
     for (let col = 0; col < 5; col++) {
-      if (isJp && col === 4) {
+      if (doTease && col === 4) {
         const colCells = [0, 1, 2].map(r => { const idx = r * 5 + col; clearInterval(iv[idx]); return cells[idx] })
         await dramaticFinalTease(colCells)
       } else {
@@ -2365,7 +2368,7 @@ async function slotSpin() {
     }
   } else {
     for (let i = 0; i < cells.length; i++) {
-      if (isJp && i === cells.length - 1) {
+      if (doTease && i === cells.length - 1) {
         clearInterval(iv[i])
         await dramaticFinalTease([cells[i]])
       } else {
