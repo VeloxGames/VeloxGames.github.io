@@ -2093,20 +2093,26 @@ function isHotPotActive() {
   return th > 0 && Number(SLOT_POTS.globalpot || 0) >= th
 }
 async function refreshAllSlotPots() {
-  const data = await call('get_slot_jackpots', {})
-  if (data) {
-    SLOT_POTS = data
-    Object.keys(SLOT_POTS).forEach(k => {
-      const el = $('jp_' + k)
-      if (el) el.textContent = Number(SLOT_POTS[k]).toLocaleString('de-DE') + ' FC'
-    })
-    if ($('jp_min_globalpot')) $('jp_min_globalpot').textContent = getGlobalPotMinBet().toLocaleString('de-DE') + ' FC'
-    if (slotCur && $('slot_cur_pot')) {
-      $('slot_cur_pot').textContent = Number(SLOT_POTS[slotCur] || 15000).toLocaleString('de-DE') + ' FC'
-    }
-    if (slotCur === 'globalpot' && $('globalpot_min_info')) {
-      $('globalpot_min_info').textContent = getGlobalPotMinBet().toLocaleString('de-DE') + ' FC'
-    }
+  const [data, gjpRes] = await Promise.all([
+    call('get_slot_jackpots', {}),
+    sb.rpc('get_global_jackpot').catch(() => ({ data: null, error: true }))
+  ])
+  if (data) SLOT_POTS = data
+  if (gjpRes && !gjpRes.error && gjpRes.data !== null) {
+    const gv = Number(gjpRes.data) || 0
+    SLOT_POTS.globalpot = gv
+    if ($('sidebar-jp')) $('sidebar-jp').textContent = gv.toLocaleString('de-DE') + ' FC'
+  }
+  Object.keys(SLOT_POTS).forEach(k => {
+    const el = $('jp_' + k)
+    if (el) el.textContent = Number(SLOT_POTS[k]).toLocaleString('de-DE') + ' FC'
+  })
+  if ($('jp_min_globalpot')) $('jp_min_globalpot').textContent = getGlobalPotMinBet().toLocaleString('de-DE') + ' FC'
+  if (slotCur && $('slot_cur_pot')) {
+    $('slot_cur_pot').textContent = Number(SLOT_POTS[slotCur] || 15000).toLocaleString('de-DE') + ' FC'
+  }
+  if (slotCur === 'globalpot' && $('globalpot_min_info')) {
+    $('globalpot_min_info').textContent = getGlobalPotMinBet().toLocaleString('de-DE') + ' FC'
   }
 }
 
