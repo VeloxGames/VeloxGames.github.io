@@ -671,16 +671,28 @@ function initI18nObserver() {
   _i18nObs = new MutationObserver(muts => {
     if (_i18nBusy || LANG !== 'en') return
     for (const m of muts) {
-      if (m.type === 'childList' && m.addedNodes.length) {
+      if (m.type === 'characterData' && m.target) {
+        const n = m.target
+        if (n.parentElement && !['SCRIPT', 'STYLE'].includes(n.parentElement.tagName)) {
+          n._deVal = n.nodeValue
+          const next = trText(n._deVal)
+          if (n.nodeValue !== next) n.nodeValue = next
+        }
+      } else if (m.type === 'childList' && m.addedNodes.length) {
         for (const nd of m.addedNodes) {
           if (nd.nodeType === 1) applyLangToDOM(nd)
+          else if (nd.nodeType === 3 && nd.parentElement && !['SCRIPT', 'STYLE'].includes(nd.parentElement.tagName)) {
+            nd._deVal = nd.nodeValue
+            const next = trText(nd._deVal)
+            if (nd.nodeValue !== next) nd.nodeValue = next
+          }
         }
       }
     }
   })
-  ;['view', 'msg', 'hist', 'live-banners', 'toast'].forEach(id => {
+  ;['app', 'auth-screen', 'mystery-spin-modal', 'troll-jp-modal', 'lockdown-overlay', 'toast'].forEach(id => {
     const el = $(id)
-    if (el) _i18nObs.observe(el, { childList: true, subtree: true })
+    if (el) _i18nObs.observe(el, { childList: true, subtree: true, characterData: true })
   })
 }
 
@@ -9169,6 +9181,9 @@ if (ADSTERRA_SCRIPT_URL && $('adsterra_wrap')) {
   const s = document.createElement('script'); s.async = true; s.src = ADSTERRA_SCRIPT_URL; $('adsterra_wrap').appendChild(s)
 }
 
+</script>
+<script src="i18n_en.js"></script>
+<script>
 setLang(LANG, true)
 setAuthMode('login')
 
