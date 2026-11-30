@@ -1120,6 +1120,9 @@ async function loadProfile() {
         if (++_tickerCnt % 4 === 0) {
           refreshBigWinsTicker()
           if (typeof refreshSupportUnreadBadge === 'function') refreshSupportUnreadBadge()
+          sb.rpc('get_me').then(({ data: meData }) => {
+            if (meData) { ME = meData; if (typeof updateVipProgressBar === 'function') updateVipProgressBar(meData.wagered || 0) }
+          }).catch(() => {})
         }
       } catch {
         setOffline(true)
@@ -4082,7 +4085,13 @@ function readBet() {
   if (bet > balance) { msg('Nicht genug Coins', 'lose'); return 0 }
   return bet
 }
-function logRound(net) { HIST.unshift({ g: GAMES[current].icon + ' ' + GAMES[current].name, bet: lastBet, net }); HIST.length = Math.min(HIST.length, 8); renderHist() }
+function logRound(net) {
+  HIST.unshift({ g: GAMES[current].icon + ' ' + GAMES[current].name, bet: lastBet, net }); HIST.length = Math.min(HIST.length, 8); renderHist()
+  if (typeof ME === 'object' && ME && lastBet > 0) {
+    ME.wagered = (Number(ME.wagered) || 0) + Number(lastBet)
+    if (typeof updateVipProgressBar === 'function') updateVipProgressBar(ME.wagered)
+  }
+}
 
 /* ================= SPIEL-ANIMATIONEN & REVEALS ================= */
 const REVEAL = {

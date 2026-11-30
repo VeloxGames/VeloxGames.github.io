@@ -164,6 +164,7 @@
 })()
 
 /* VIP Level Progress Bar & Support Unread Badge */
+let _lastVipRank = null
 window.updateVipProgressBar = function (wagered) {
   const w = Math.max(0, Number(wagered) || 0)
   const tiers = [
@@ -176,6 +177,11 @@ window.updateVipProgressBar = function (wagered) {
   ]
   let cur = tiers[0]
   for (const t of tiers) { if (w >= t.min) cur = t }
+  if (_lastVipRank && _lastVipRank !== cur.name) {
+    if (window.VeloxFX) VeloxFX.burst(130, 220, 45)
+    if (typeof toast === 'function') toast('🎉 LEVEL UP! ' + cur.name + '!')
+  }
+  _lastVipRank = cur.name
   const pct = cur.next > cur.min ? Math.min(100, Math.round(((w - cur.min) / (cur.next - cur.min)) * 100)) : 100
   const fmtK = n => n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : n
   const lbl = document.getElementById('vip_rank_lbl')
