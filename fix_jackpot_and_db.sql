@@ -1,17 +1,26 @@
--- Future Gambling: Fix Global Jackpot, Slot Pots & Common Database Errors
+-- Future Gambling: Fix ALL 14 Slot Pots + Global Jackpot + Database Permissions
 -- Run this in Supabase Dashboard -> SQL Editor
 
 BEGIN;
 
--- 1. Ensure app_settings has global_jackpot and slot_pot_* keys
+-- 1. Seed / Restore ALL 14 Slot Pots & Global Jackpot with their proper values
 INSERT INTO public.app_settings (key, value) VALUES
   ('global_jackpot', '100000'),
-  ('slot_pot_classic', '10000'),
-  ('slot_pot_cyber', '10000'),
-  ('slot_pot_royal', '25000'),
+  ('slot_pot_globalpot', '100000'),
+  ('slot_pot_classic', '15000'),
+  ('slot_pot_fruit', '15000'),
+  ('slot_pot_volcano', '25000'),
   ('slot_pot_mega', '50000'),
-  ('slot_pot_extreme', '100000')
-ON CONFLICT (key) DO NOTHING;
+  ('slot_pot_jackpot', '25000'),
+  ('slot_pot_scratch', '15000'),
+  ('slot_pot_cyber', '20000'),
+  ('slot_pot_pirate', '30000'),
+  ('slot_pot_egypt', '20000'),
+  ('slot_pot_space', '50000'),
+  ('slot_pot_billionaire', '5000000'),
+  ('slot_pot_monopoly', '15000000'),
+  ('slot_pot_emperor', '50000000')
+ON CONFLICT (key) DO UPDATE SET value = GREATEST(COALESCE(NULLIF(public.app_settings.value, '')::numeric, 0), EXCLUDED.value::numeric)::text;
 
 -- 2. Ensure get_global_jackpot() always returns numeric value
 CREATE OR REPLACE FUNCTION public.get_global_jackpot()
@@ -23,7 +32,7 @@ AS $$
   SELECT COALESCE((SELECT NULLIF(value, '')::numeric FROM public.app_settings WHERE key = 'global_jackpot' LIMIT 1), 100000);
 $$;
 
--- 3. Auto-increment Global Jackpot (+1% of every bet, min 1 FC) whenever a bet/round is logged
+-- 3. Auto-increment Global Jackpot AND corresponding Slot Pot (+1% of every bet, min 1 FC)
 CREATE OR REPLACE FUNCTION public.trg_inc_global_jackpot()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -31,18 +40,21 @@ SECURITY DEFINER
 AS $$
 DECLARE
   v_add numeric;
+  v_slot text;
 BEGIN
   v_add := GREATEST(1, FLOOR(COALESCE(NEW.bet, 0) * 0.01));
+
   INSERT INTO public.app_settings (key, value)
   VALUES ('global_jackpot', (100000 + v_add)::text)
   ON CONFLICT (key) DO UPDATE
   SET value = (COALESCE(NULLIF(public.app_settings.value, '')::numeric, 100000) + v_add)::text;
 
   IF COALESCE(NEW.game, '') LIKE 'slot_%' THEN
+    v_slot := replace(NEW.game, 'slot_', '');
     INSERT INTO public.app_settings (key, value)
-    VALUES ('slot_pot_' || replace(NEW.game, 'slot_', ''), (10000 + v_add)::text)
+    VALUES ('slot_pot_' || v_slot, (15000 + v_add)::text)
     ON CONFLICT (key) DO UPDATE
-    SET value = (COALESCE(NULLIF(public.app_settings.value, '')::numeric, 10000) + v_add)::text;
+    SET value = (COALESCE(NULLIF(public.app_settings.value, '')::numeric, 15000) + v_add)::text;
   END IF;
   RETURN NEW;
 END;
