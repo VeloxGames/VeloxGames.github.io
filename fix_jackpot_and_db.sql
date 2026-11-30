@@ -37,6 +37,13 @@ BEGIN
   VALUES ('global_jackpot', (100000 + v_add)::text)
   ON CONFLICT (key) DO UPDATE
   SET value = (COALESCE(NULLIF(public.app_settings.value, '')::numeric, 100000) + v_add)::text;
+
+  IF COALESCE(NEW.game, '') LIKE 'slot_%' THEN
+    INSERT INTO public.app_settings (key, value)
+    VALUES ('slot_pot_' || replace(NEW.game, 'slot_', ''), (10000 + v_add)::text)
+    ON CONFLICT (key) DO UPDATE
+    SET value = (COALESCE(NULLIF(public.app_settings.value, '')::numeric, 10000) + v_add)::text;
+  END IF;
   RETURN NEW;
 END;
 $$;

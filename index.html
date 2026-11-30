@@ -410,6 +410,15 @@ const I18N_EXACT = {
   '📧 Bestätigungs-Link erneut senden': '📧 Resend Verification Link',
   '🔒 Nur 1 Account pro Gerät & E-Mail': '🔒 1 Account per Device & Email',
   'Firebase E-Mail Schutz': 'Firebase Email Protection',
+  '🛡️ Rettung (10% Verluste)': '🛡️ Bailout (10% Losses)',
+  '🧪 +100.000 Test-Coins': '🧪 +100,000 Test Coins',
+  '🎟️ GOLDREGEN!': '🎟️ GOLD RAIN!',
+  '⚡ JETZT SCHNAPPEN!': '⚡ CLAIM NOW!',
+  'Antworten!': 'Answer!',
+  'Deine Antwort...': 'Your answer...',
+  '📡 Verbindung unterbrochen – wird wiederhergestellt...': '📡 Connection lost – reconnecting...',
+  '📢 Server-Ankündigung': '📢 Server Announcement',
+  'Noch keine Big Wins (≥ 10×) – hol dir den ersten! 🏆': 'No Big Wins (≥ 10×) yet – be the first! 🏆',
   '🎨 Theme:': '🎨 Theme:',
   '🏆 Global Pot:': '🏆 Global Pot:',
   '🎟️ Promo-Code': '🎟️ Promo Code',
@@ -1006,9 +1015,16 @@ function msg(txt, type) {
 }
 function toggleMenu() { $('sidebar').classList.toggle('-translate-x-full') }
 
+let _lastJpRefresh = 0
 function setBalance(n) {
   n = Number(n) || 0
   if ($('rescueSidebarBtn')) $('rescueSidebarBtn').classList.toggle('hidden', n >= 100)
+  const now = Date.now()
+  if (now - _lastJpRefresh > 4000) {
+    _lastJpRefresh = now
+    if (typeof loadJackpot === 'function') loadJackpot()
+    if (typeof refreshAllSlotPots === 'function' && current === 'slots') refreshAllSlotPots()
+  }
   const from = balance, t0 = performance.now(); balance = n
   ;(function step(t) {
     const k = Math.min(1, (t - t0) / 500), v = Math.round(from + (n - from) * k)
