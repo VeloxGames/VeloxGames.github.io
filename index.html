@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="description" content="Future Gambling - NextGen Web Casino with 70+ games, Global Jackpot, Live Tournaments, Cases & Free FutureCoins. 100% Fake Money, 100% Fun." />
-<meta property="og:title" content="Future Gambling — NextGen Web Casino" />
+<meta name="description" content="Velox Gambling - NextGen Web Casino with 70+ games, Global Jackpot, Live Tournaments, Cases & Free FutureCoins. 100% Fake Money, 100% Fun." />
+<meta property="og:title" content="Velox Gambling — NextGen Web Casino" />
 <meta property="og:description" content="Play 70+ casino & arcade games for free with FutureCoins, climb daily multiplier tournaments, and crack the Global Pot!" />
 <meta property="og:type" content="website" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Future Gambling" />
+<meta name="apple-mobile-web-app-title" content="Velox Gambling" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#09090b" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/svg+xml" href="icon.svg" />
 <link rel="apple-touch-icon" href="icon.svg" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://acceptable.a-ads.com https://*.a-ads.com https://a-ads.com https://*.aads.com https://aads.com https://*.highperformanceformat.com https://*.effectivegatecpm.com https://*.adsterra.com https://gxxblyzjxsagwmgjvhyu.supabase.co wss://gxxblyzjxsagwmgjvhyu.supabase.co data: blob:;">
-<title>Future Gambling - NextGen Gaming</title>
+<title>Velox Gambling - NextGen Gaming</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -88,7 +88,7 @@
         <button type="button" id="authLangDe" onclick="setLang('de')" class="px-2 py-0.5 rounded-md transition cursor-pointer">🇩🇪 DE</button>
       </div>
     </div>
-    <h1 class="text-3xl font-bold text-center mb-2 grad">Future Gambling</h1>
+    <h1 class="text-3xl font-bold text-center mb-2 grad">Velox Gambling</h1>
     <p class="text-center text-zinc-400 text-sm mb-5">Nur Fake-Geld • Nur zum Spaß • NextGen Web Casino</p>
     <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-900/90 border border-zinc-800 mb-4">
       <button type="button" id="tabLogin" onclick="setAuthMode('login')" class="py-2 rounded-lg text-sm font-bold transition cursor-pointer bg-cyan-600 text-white">Einloggen</button>
@@ -160,7 +160,7 @@
 <div id="app" class="hidden min-h-screen">
   <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 glass z-40 flex flex-col p-4 transition-transform -translate-x-full md:translate-x-0">
     <div class="flex items-center justify-between mb-3">
-      <div class="text-xl font-extrabold grad">Future Gambling</div>
+      <div class="text-xl font-extrabold grad">Velox Gambling</div>
       <div class="flex items-center gap-1">
         <button id="langBtn" onclick="toggleLang()" class="text-[11px] px-1.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition font-bold cursor-pointer" title="Language / Sprache">🇬🇧 EN</button>
         <button id="musicBtn" onclick="cycleMusic()" class="text-xs px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition font-bold" title="Hintergrundmusik: Aus / Synthwave / Jazz">🎵 Aus</button>
@@ -204,7 +204,7 @@
   <div class="sticky top-0 z-30 md:ml-64 flex flex-col">
     <header class="md:hidden glass flex items-center justify-between px-4 py-3">
       <button onclick="toggleMenu()" class="text-2xl">☰</button>
-      <span class="grad font-bold">Future Gambling</span>
+      <span class="grad font-bold">Velox Gambling</span>
       <div class="flex items-center gap-2.5">
         <button onclick="toggleLang()" class="text-xs px-2 py-1 rounded-lg bg-zinc-800 border border-zinc-700 font-bold" id="langBtnMobile">🇬🇧 EN</button>
         <button onclick="toggleSound()" class="text-base" id="soundBtnMobile">🔊</button>
@@ -1005,7 +1005,7 @@ function msg(txt, type) {
     if (type === 'win' && txt && (/\+?\s*[1-9]\d{2,}/.test(txt) || /big|mega|jackpot|gewinn|won/i.test(txt))) {
       const gInfo = (LANG === 'en' && I18N_GAMES_EN[current]) ? I18N_GAMES_EN[current].name : (GAMES[current]?.name || 'Casino')
       const refUrl = `${location.origin}${location.pathname}${ME?.username ? '?ref=' + encodeURIComponent(ME.username) : ''}`
-      _lastWinShareText = `🔥 Just hit a big win (${out}) in ${gInfo} on Future Gambling! 🎰 Join with my link for +10,000 FC: ${refUrl}`
+      _lastWinShareText = `🔥 Just hit a big win (${out}) in ${gInfo} on Velox Gambling! 🎰 Join with my link for +10,000 FC: ${refUrl}`
       sw.innerHTML = `<button onclick="shareLastWin()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:brightness-110 text-black text-xs font-black shadow-lg cursor-pointer">📤 ${t('Gewinn teilen (+Invite Link)', 'Share Win (+Invite Link)')}</button>`
       sw.classList.remove('hidden')
     } else {
@@ -4173,7 +4173,7 @@ VIEWS.rules = () => `
         <div class="text-lg font-black text-amber-300">📜 ${t('Offizielle Server-Regeln', 'Official Server Rules')}</div>
         <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold">${t('Verbindlich für alle Spieler', 'Binding for all players')}</span>
       </div>
-      <p class="text-xs text-zinc-300">${t('Mit dem Spielen auf Future Gambling akzeptierst du folgende Regeln. Verstöße führen zu Strafen bis hin zum permanenten Ban.', 'By playing on Future Gambling, you agree to the following rules. Violations may result in penalties up to a permanent ban.')}</p>
+      <p class="text-xs text-zinc-300">${t('Mit dem Spielen auf Velox Gambling akzeptierst du folgende Regeln. Verstöße führen zu Strafen bis hin zum permanenten Ban.', 'By playing on Velox Gambling, you agree to the following rules. Violations may result in penalties up to a permanent ban.')}</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -7665,7 +7665,7 @@ function startSiteTutorial() {
     demoCoins: 10000,
     demoLog: '',
     steps: [
-      { title: '👋 Willkommen bei Future Gambling!', text: 'Hier bekommst du <b>10.000 Demo-Fake-Coins</b> zum risikofreien Testen. Du kannst das Tutorial jederzeit überspringen.', actionLabel: '🎰 Demo-Slot testen (-500 Demo-FC)', onAction: () => {
+      { title: '👋 Willkommen bei Velox Gambling!', text: 'Hier bekommst du <b>10.000 Demo-Fake-Coins</b> zum risikofreien Testen. Du kannst das Tutorial jederzeit überspringen.', actionLabel: '🎰 Demo-Slot testen (-500 Demo-FC)', onAction: () => {
         if (tutState.demoCoins < 500) return
         tutState.demoCoins -= 500
         const win = Math.random() < 0.5 ? 1200 : 0
@@ -8713,7 +8713,7 @@ PAGEINIT.hof = async () => {
   box.innerHTML = `
     <div class="glass rounded-2xl p-4 mb-4 border border-yellow-400/50 bg-gradient-to-r from-yellow-950/30 via-zinc-900 to-amber-950/20 text-center">
       <div class="text-2xl font-black gold-shimmer">🏛️ CASINO HALL OF FAME</div>
-      <div class="text-xs text-zinc-400 mt-1">Permanente Ruhmeshalle aller legendären Future Gambling Weltrekorde &amp; Saison-Champions</div>
+      <div class="text-xs text-zinc-400 mt-1">Permanente Ruhmeshalle aller legendären Velox Gambling Weltrekorde &amp; Saison-Champions</div>
     </div>
     <div class="glass rounded-2xl p-4 mb-4 border-2 border-yellow-400/60 bg-yellow-950/15">
       <div class="font-black text-yellow-300 mb-2 flex items-center gap-2"><span>👑</span><span>Saison-Champions (Top 3 pro Season)</span></div>
@@ -8919,7 +8919,7 @@ function getDeviceId() {
   return id
 }
 
-// Firebase Auth initialization (futuregambling-9e557)
+// Firebase Auth initialization
 const FB_CFG = {
   apiKey: "AIzaSyCB-S3sQZXnmbcd6ZyXHZvbzAUiLkDNn2E",
   authDomain: "futuregambling-9e557.firebaseapp.com",

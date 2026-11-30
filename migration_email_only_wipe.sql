@@ -1,4 +1,4 @@
--- Future Gambling: FULL Server-Wide Wipe (Accounts + All Game Data + Global Jackpot) + Auto-Admin for 'alo22122'
+-- Velox Gambling: FULL Server-Wide Wipe (Accounts + All Game Data + Global Jackpot) + Auto-Admin for 'alo22122'
 -- Run this in Supabase Dashboard -> SQL Editor
 -- IMPORTANT: Also delete all users in Firebase Console -> Authentication -> Users!
 

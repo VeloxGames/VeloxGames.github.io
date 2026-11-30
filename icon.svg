@@ -12,5 +12,5 @@
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="url(#acc)" stroke-width="14"/>
   <text x="256" y="290" font-size="220" text-anchor="middle" font-family="Apple Color Emoji,Segoe UI Emoji,sans-serif">🎰</text>
-  <text x="256" y="425" font-size="56" font-weight="900" text-anchor="middle" fill="#facc15" font-family="system-ui,sans-serif">FUTURE</text>
+  <text x="256" y="425" font-size="56" font-weight="900" text-anchor="middle" fill="#facc15" font-family="system-ui,sans-serif">VELOX</text>
 </svg>

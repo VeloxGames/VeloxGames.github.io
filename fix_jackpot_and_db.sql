@@ -1,4 +1,4 @@
--- Future Gambling: Unified Pot System (10% of ALL Wins + 1% of Bets) + Admin & Slot Menu Sync
+-- Velox Gambling: Unified Pot System (10% of ALL Wins + 1% of Bets) + Admin & Slot Menu Sync
 -- Run this in Supabase Dashboard -> SQL Editor
 
 BEGIN;
