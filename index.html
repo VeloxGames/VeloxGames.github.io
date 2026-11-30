@@ -72,9 +72,9 @@
   .gold-shimmer{background:linear-gradient(90deg,#fef08a,#eab308,#fef08a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 3s infinite linear;background-size:200% auto}
   @keyframes shimmer{to{background-position:200% center}}
   .econ-ticker-wrap{overflow:hidden;white-space:nowrap;position:relative}
-  .econ-ticker-track{display:inline-flex;gap:2.5rem;padding-left:100%;animation:tickerScroll 28s linear infinite}
+  .econ-ticker-track{display:inline-flex;gap:2.5rem;padding-left:100%;animation:econTickerScroll 28s linear infinite}
   .econ-ticker-wrap:hover .econ-ticker-track{animation-play-state:paused}
-  @keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+  @keyframes econTickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
 </style>
 </head>
 <body>
@@ -1075,6 +1075,7 @@ async function loadProfile() {
           if (data.maintenance_reasons && typeof data.maintenance_reasons === 'object') MAINT_REASONS = data.maintenance_reasons
         }
         refreshGlobalJpTicker()
+        if (current === 'slots' && typeof refreshAllSlotPots === 'function') refreshAllSlotPots()
         if (++_tickerCnt % 4 === 0) refreshBigWinsTicker()
       } catch {
         setOffline(true)
@@ -3414,7 +3415,7 @@ function renderAdminEconomyTab(c) { setTimeout(() => { admLoadCustomSlots(); adm
     <!-- ALLE 13 SLOTS: POT, CHANCE & MINDESTEINSATZ (VOLLBREITE) -->
     <div class="glass rounded-2xl p-5 border-2 border-yellow-500/40 bg-yellow-950/10 mb-4">
       <div class="flex items-center justify-between mb-1">
-        <div class="font-black text-lg text-yellow-400">🎛️ Alle 13 Einzel-Slots: Pot, Chance (%) &amp; Mindesteinsatz</div>
+        <div class="font-black text-lg text-yellow-400">🎛️ Alle 14 Einzel-Slots: Pot, Chance (%) &amp; Mindesteinsatz</div>
         <button class="btn bg-zinc-800 hover:bg-zinc-700 text-xs px-3 py-1" style="width:auto" onclick="loadAdminFullDashboard()">↻ Aktualisieren</button>
       </div>
       <div class="text-xs text-zinc-400 mb-4">Steuere für jeden einzelnen Automaten die genaue Gewinnchance (0–100%), den Mindesteinsatz (FC) und den eigenen Jackpot-Pot!</div>
@@ -5518,7 +5519,15 @@ async function admPayWeek() { const d = await call('admin_pay_week', {}); if (d)
 async function refreshGlobalJpTicker() {
   const el = $('sidebar-jp'); if (!el) return
   const { data, error } = await sb.rpc('get_global_jackpot')
-  if (!error && data !== null && $('sidebar-jp')) $('sidebar-jp').textContent = Number(data).toLocaleString('de-DE') + ' FC'
+  if (!error && data !== null) {
+    const v = Number(data) || 0
+    if ($('sidebar-jp')) $('sidebar-jp').textContent = v.toLocaleString('de-DE') + ' FC'
+    if (typeof SLOT_POTS === 'object' && SLOT_POTS) SLOT_POTS.globalpot = v
+    if ($('jp_globalpot')) $('jp_globalpot').textContent = v.toLocaleString('de-DE') + ' FC'
+    if (typeof slotCur === 'string' && slotCur === 'globalpot' && $('slot_cur_pot')) {
+      $('slot_cur_pot').textContent = v.toLocaleString('de-DE') + ' FC'
+    }
+  }
 }
 setTimeout(refreshGlobalJpTicker, 1500)
 
