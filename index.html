@@ -23,6 +23,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="fx.js" defer></script>
+<script src="admin_logs.js" defer></script>
 <style>
   *{box-sizing:border-box}
   ::-webkit-scrollbar{width:6px;height:6px}
@@ -2529,6 +2530,7 @@ VIEWS.admin = () => `
   <div id="adm_tabs" class="flex flex-wrap gap-1.5 p-1.5 glass rounded-2xl mb-4 text-xs sm:text-sm border border-zinc-700/60">
     <button id="atab_games" onclick="switchAdmTab('games')" class="px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${admTab==='games'?'bg-gradient-to-r from-cyan-600 to-emerald-600 text-white shadow-lg':'hover:bg-zinc-800 text-zinc-300'}">🎮 Games</button>
     <button id="atab_logs" onclick="switchAdmTab('logs')" class="px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${admTab==='logs'?'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-lg':'hover:bg-zinc-800 text-red-300 border border-red-500/30'}">🛡️ Security &amp; Logs</button>
+    <button id="atab_masterlog" onclick="switchAdmTab('masterlog')" class="px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${admTab==='masterlog'?'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg':'hover:bg-zinc-800 text-cyan-300 border border-cyan-500/30'}">📜 Master-Log (Alles)</button>
     <button id="atab_server" onclick="switchAdmTab('server')" class="px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${admTab==='server'?'bg-gradient-to-r from-cyan-600 to-emerald-600 text-white shadow-lg':'hover:bg-zinc-800 text-zinc-300'}">🌐 Live &amp; Quoten</button>
     <button id="atab_players" onclick="switchAdmTab('players')" class="px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${admTab==='players'?'bg-gradient-to-r from-cyan-600 to-emerald-600 text-white shadow-lg':'hover:bg-zinc-800 text-zinc-300'}">👥 Spieler</button>
     <button id="atab_troll" onclick="switchAdmTab('troll')" class="px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${admTab==='troll'?'bg-gradient-to-r from-pink-600 to-rose-600 text-white shadow-lg':'hover:bg-zinc-800 text-pink-300'}">🤡 Troll &amp; Chaos</button>
@@ -2543,7 +2545,7 @@ VIEWS.admin = () => `
 function switchAdmTab(t) {
   sfx.click();
   admTab = t;
-  ['games', 'logs', 'server', 'players', 'troll', 'god', 'economy'].forEach(tab => {
+  ['games', 'logs', 'masterlog', 'server', 'players', 'troll', 'god', 'economy'].forEach(tab => {
     const btn = $('atab_' + tab);
     if (!btn) return;
     if (tab === t) {
@@ -2584,6 +2586,7 @@ function renderAdminContent() {
   else if (admTab === 'god') renderAdminGodTab(container);
   else if (admTab === 'economy') renderAdminEconomyTab(container);
   else if (admTab === 'logs') renderAdminLogsTab(container);
+  else if (admTab === 'masterlog' && typeof window.renderAdminMasterLogTab === 'function') window.renderAdminMasterLogTab(container);
 }
 
 /* ================= TAB 1: ALLE SPIELE MANIPULIEREN ================= */
