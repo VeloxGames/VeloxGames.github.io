@@ -9548,13 +9548,3 @@ sb.auth.onAuthStateChange((event, session) => {
 </script>
 </body>
 </html>
-&& !regBusy && !loginBusy) handleValidSession(data.session)
-})
-
-sb.auth.onAuthStateChange((event, session) => {
-  if (!session || regBusy || loginBusy) return
-  setTimeout(() => handleValidSession(session), 0)
-})
-</script>
-</body>
-</html>
