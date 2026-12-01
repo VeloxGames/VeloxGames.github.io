@@ -2,10 +2,11 @@
 -- Run in Supabase Dashboard -> SQL Editor
 
 -- A. Inspect who currently has admin/mod privileges (check the Results tab after running!)
-SELECT id, username, role, balance, real_email, last_seen
-FROM public.profiles
-WHERE role IN ('admin', 'mod')
-ORDER BY role, balance DESC;
+SELECT p.id, p.username, p.role, p.balance, au.email, p.last_seen
+FROM public.profiles p
+LEFT JOIN auth.users au ON au.id = p.id
+WHERE p.role IN ('admin', 'mod')
+ORDER BY p.role, p.balance DESC;
 
 BEGIN;
 

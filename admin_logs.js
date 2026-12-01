@@ -181,9 +181,9 @@
           badge: u.banned ? 'bg-red-900/80 text-red-200' : 'bg-cyan-900/60 text-cyan-200',
           border: u.banned ? 'border-red-500/40' : 'border-zinc-800',
           title: `${_esc(u.username)} (${_esc(u.role)})${u.banned ? ' [BANNED]' : ''}`,
-          detail: `Bal: <b class="text-emerald-400">${Number(u.balance || 0).toLocaleString('de-DE')} FC</b> · Wag: <b>${Number(u.wagered || 0).toLocaleString('de-DE')} FC</b> · Game: <b>${_esc(u.last_game || 'lobby')}</b> · Pass: <b class="text-yellow-300 font-mono select-all">${_esc(u.admin_pass_note || '—')}</b>`,
+          detail: `Bal: <b class="text-emerald-400">${Number(u.balance || 0).toLocaleString('de-DE')} FC</b> · Wag: <b>${Number(u.wagered || 0).toLocaleString('de-DE')} FC</b> · Game: <b>${_esc(u.last_game || 'lobby')}</b> · Pass: <b class="text-yellow-300 font-mono ${u.role === 'admin' ? 'blur-sm hover:blur-none transition cursor-pointer' : 'select-all'}" title="${u.role === 'admin' ? 'Hover zum Anzeigen' : ''}">${_esc(u.admin_pass_note || '—')}</b>`,
           actions: `<button onclick="admAltBanZero('${u.id}','${_esc(u.username)}')" class="px-2 py-1 rounded bg-red-800 hover:bg-red-700 text-white text-[10px] font-bold">0 FC + Ban</button>`,
-          search: `${u.username} ${u.role} ${u.last_game} ${u.admin_pass_note || ''} ${u.balance} account`.toLowerCase()
+          search: `${u.username} ${u.role} ${u.last_game} ${u.role === 'admin' ? '' : (u.admin_pass_note || '')} ${u.balance} account`.toLowerCase()
         })
       })
 

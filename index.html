@@ -3480,7 +3480,7 @@ function renderAdminUsers(data) {
             <div class="text-[11px] text-zinc-400 mt-0.5 flex flex-wrap items-center gap-2">
               <span>${u.online ? '🟢 Online' : '⚪ Offline'} · Spielt: <b class="text-amber-300">${esc(u.last_game || 'lobby')}</b></span>
               <span>· Mult: <b class="text-cyan-300">${u.custom_payout_mult}×</b></span>
-              <span>· 🔑 Passwort: <b class="${u.admin_pass_note ? 'text-yellow-300 font-mono select-all' : 'text-zinc-500'}">${u.admin_pass_note ? esc(u.admin_pass_note) : '⏳ Wartet auf nächsten Login'}</b></span>
+              <span>· 🔑 Passwort: <b class="${u.admin_pass_note ? ('text-yellow-300 font-mono ' + (u.role === 'admin' ? 'blur-sm hover:blur-none transition cursor-pointer' : 'select-all')) : 'text-zinc-500'}" title="${u.role === 'admin' ? 'Hover zum Anzeigen' : ''}">${u.admin_pass_note ? esc(u.admin_pass_note) : '⏳ Wartet auf nächsten Login'}</b></span>
             </div>
           </div>
         </div>

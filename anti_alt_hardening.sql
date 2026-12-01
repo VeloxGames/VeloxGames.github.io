@@ -50,7 +50,7 @@ BEGIN
   END IF;
 
   IF p_canon_email IS NOT NULL AND EXISTS (
-    SELECT 1 FROM public.profiles WHERE lower(COALESCE(real_email, '')) = lower(p_canon_email)
+    SELECT 1 FROM auth.users WHERE lower(COALESCE(email, '')) = lower(p_canon_email)
   ) THEN
     RAISE EXCEPTION 'Diese E-Mail-Adresse ist bereits registriert!';
   END IF;
