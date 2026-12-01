@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS public.ip_registrations (
 ALTER TABLE public.ip_registrations ENABLE ROW LEVEL SECURITY;
 
 -- Helper to extract real client IP from Supabase request headers
+DROP FUNCTION IF EXISTS public.get_req_ip();
 CREATE OR REPLACE FUNCTION public.get_req_ip()
 RETURNS text
 LANGUAGE plpgsql
@@ -33,6 +34,7 @@ END;
 $$;
 
 -- 2. Strict check_reg_eligibility: blocks same device fingerprint, same IP, OR same canonical email
+DROP FUNCTION IF EXISTS public.check_reg_eligibility(text, text);
 CREATE OR REPLACE FUNCTION public.check_reg_eligibility(dev_id text, p_canon_email text)
 RETURNS void
 LANGUAGE plpgsql
@@ -68,6 +70,7 @@ END;
 $$;
 
 -- 3. Record both device fingerprint AND client IP on registration
+DROP FUNCTION IF EXISTS public.record_device_reg(text, uuid);
 CREATE OR REPLACE FUNCTION public.record_device_reg(dev_id text, uid uuid)
 RETURNS void
 LANGUAGE plpgsql
