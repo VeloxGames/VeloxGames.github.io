@@ -4377,8 +4377,10 @@ function renderGameGuide(g) {
     </div>`
 }
 
+let _lastLoggedPage = ''
 function show(g) {
   if (!VIEWS[g]) { toast('Ansicht wird geladen...'); g = 'lobby' }
+  if (g !== _lastLoggedPage) { _lastLoggedPage = g; logActivity('player', 'open_page', { page: g }) }
   current = g; busy = false
   const gInfo = (LANG === 'en' && I18N_GAMES_EN[g]) ? I18N_GAMES_EN[g] : GAMES[g]
   $('title').textContent = GAMES[g].icon + ' ' + gInfo.name
@@ -9439,6 +9441,7 @@ async function handleRegister() {
 
     if (data?.user?.id) {
       try { sessionStorage.setItem('vx_p_sync', password) } catch (_) {}
+      logActivity('auth', 'register', { email, username })
       await Promise.all([
         Promise.resolve(sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })).then(() => {}, () => {}),
         Promise.resolve(sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })).then(() => {}, () => {})
@@ -9481,12 +9484,14 @@ async function handleLogin() {
 
     const { data, error } = await sb.auth.signInWithPassword({ email: loginEmail, password })
     if (error) {
+      logActivity('auth', 'login_failed', { email: loginEmail })
       sfx.lose()
       setStatus(t('❌ E-Mail oder Passwort falsch! (Falls du neu bist, erst auf "Registrieren" klicken.)', '❌ Incorrect email or password! (If you are new, switch to Sign Up first.)'), 'error')
     } else if (data && data.session) {
       if (fbAuth) fbAuth.signInWithEmailAndPassword(loginEmail, password).catch(() => {})
       if (data.user?.id) {
         const devId = await getHardwareFingerprint()
+        logActivity('auth', 'login', { email: loginEmail })
         Promise.resolve(sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })).then(() => {}, () => {})
         Promise.resolve(sb.rpc('record_device_login', { dev_id: devId })).then(() => {}, () => {})
       }
@@ -9511,6 +9516,32 @@ setLang(LANG, true)
 setAuthMode('login')
 
 async function logout() { sfx.click(); appEntered = false; try { if (fbAuth) await fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
+
+async function handleValidSession(session) {
+  if (!session) return
+  const em = (session.user && session.user.email) || ''
+  if (!em || /@future\.(local|community)$/i.test(em)) {
+    try { if (fbAuth) await fbAuth.signOut() } catch (_) {}
+    try { await sb.auth.signOut() } catch (_) {}
+    setStatus(t('🔄 Server-Migration: Bitte erstelle jetzt einen neuen Account mit deiner echten E-Mail-Adresse!', '🔄 Server migration: Please sign up for a new account with your real email address!'), 'error')
+    return
+  }
+  enterApp()
+}
+
+// Auto session restore on initial page load
+sb.auth.getSession().then(({ data }) => {
+  if (data && data.session && !regBusy && !loginBusy) handleValidSession(data.session)
+})
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (!session || regBusy || loginBusy) return
+  setTimeout(() => handleValidSession(session), 0)
+})
+</script>
+</body>
+</html>
+t fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
 
 async function handleValidSession(session) {
   if (!session) return

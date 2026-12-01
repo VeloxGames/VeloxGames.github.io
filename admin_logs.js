@@ -20,6 +20,8 @@
 
     const counts = {
       all: _mlEvents.length,
+      admin: _mlEvents.filter(e => e.cat === 'admin').length,
+      activity: _mlEvents.filter(e => e.cat === 'activity').length,
       audit: _mlEvents.filter(e => e.cat === 'audit').length,
       bet: _mlEvents.filter(e => e.cat === 'bet').length,
       user: _mlEvents.filter(e => e.cat === 'user').length,
@@ -33,14 +35,16 @@
     if (kpis) {
       kpis.innerHTML = `
         <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Gesamt-Events</div><b class="text-white text-sm">${counts.all}</b></div>
-        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Balance-Audit / Bets</div><b class="text-cyan-300 text-sm">${counts.audit} / ${counts.bet}</b></div>
-        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Accounts / Chat / Tickets</div><b class="text-amber-300 text-sm">${counts.user} / ${counts.chat} / ${counts.ticket}</b></div>
-        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Devices / Kredite / JP</div><b class="text-emerald-300 text-sm">${counts.device} / ${counts.loan} / ${counts.jp}</b></div>`
+        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Admin / Logins &amp; Player</div><b class="text-rose-300 text-sm">${counts.admin} / ${counts.activity}</b></div>
+        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Audit / Bets / Accounts</div><b class="text-cyan-300 text-sm">${counts.audit} / ${counts.bet} / ${counts.user}</b></div>
+        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Chat / Tickets / Dev / JP</div><b class="text-emerald-300 text-sm">${counts.chat} / ${counts.ticket} / ${counts.device} / ${counts.jp}</b></div>`
     }
 
     if (tabs) {
       const defs = [
         ['all', '🌐 Alles'],
+        ['admin', '🛡️ Admin-Aktionen'],
+        ['activity', '🔑 Logins & Player'],
         ['audit', '💰 Balance-Audit'],
         ['bet', '🎰 Bets'],
         ['user', '👥 Accounts'],
@@ -117,7 +121,7 @@
     const _esc = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])))
     const safe = p => { try { return Promise.resolve(p).then(r => r, () => ({ data: null })) } catch (_) { return Promise.resolve({ data: null }) } }
     try {
-      const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes, auditRes] = await Promise.all([
+      const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes, auditRes, actRes] = await Promise.all([
         safe(sb.rpc('admin_get_win_logs', { limit_cnt: 300 })),
         safe(sb.rpc('admin_get_users')),
         safe(sb.rpc('chat_list', { chan: 'global' })),
@@ -125,10 +129,30 @@
         safe(sb.rpc('admin_get_device_multiaccounts')),
         safe(sb.rpc('get_global_pot_history', {})),
         safe(sb.rpc('admin_bank_loans', {})),
-        safe(sb.rpc('admin_get_balance_audit_log', { limit_cnt: 250 }))
+        safe(sb.rpc('admin_get_balance_audit_log', { limit_cnt: 250 })),
+        safe(sb.rpc('admin_get_activity_logs', { limit_cnt: 350 }))
       ])
 
       const evs = []
+
+      if (Array.isArray(actRes?.data)) {
+        actRes.data.forEach(a => {
+          const isAdm = a.category === 'admin'
+          const isAuth = a.category === 'auth'
+          const detStr = a.details && typeof a.details === 'object' ? Object.entries(a.details).map(([k, v]) => `${_esc(k)}: <b>${_esc(typeof v === 'object' ? JSON.stringify(v) : v)}</b>`).join(' · ') : ''
+          evs.push({
+            cat: isAdm ? 'admin' : 'activity',
+            ts: a.created_at,
+            sortTs: new Date(a.created_at || 0).getTime(),
+            tag: isAdm ? '🛡️ ADMIN' : (isAuth ? '🔑 AUTH' : '🎮 ACTION'),
+            badge: isAdm ? 'bg-rose-900/90 text-rose-200 border border-rose-500' : (isAuth ? 'bg-violet-900/80 text-violet-200 border border-violet-500/50' : 'bg-sky-900/70 text-sky-200'),
+            border: isAdm ? 'border-rose-500/60' : (isAuth ? 'border-violet-500/40' : 'border-zinc-800'),
+            title: `${_esc(a.username || 'guest')} (${_esc(a.role || 'user')}) · ${_esc(a.action)}`,
+            detail: `${detStr || '—'}${a.ip_addr ? ` · IP: <span class="font-mono text-cyan-300">${_esc(a.ip_addr)}</span>` : ''}${a.device_id ? ` · Dev: <span class="font-mono text-zinc-400">${_esc(String(a.device_id).slice(0, 12))}</span>` : ''}`,
+            search: `${a.username} ${a.role} ${a.category} ${a.action} ${detStr} ${a.ip_addr || ''} ${a.device_id || ''}`.toLowerCase()
+          })
+        })
+      }
 
       if (Array.isArray(auditRes?.data)) {
         auditRes.data.forEach(a => {
