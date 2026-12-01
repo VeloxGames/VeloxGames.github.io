@@ -1079,6 +1079,10 @@ async function loadProfile() {
   ROLE = data.role
   ACCOUNT_FAVS = Array.isArray(data.favorites) ? data.favorites : []
   ME = data; $('welcome').innerHTML = nm(data) + (data.role === 'admin' ? ' <span class="text-purple-400 font-bold text-[10px] bg-purple-900/50 px-1.5 py-0.5 rounded border border-purple-500/40">ADMIN</span>' : data.role === 'vip' ? ' <span class="text-yellow-400 font-bold text-[10px] bg-yellow-900/50 px-1.5 py-0.5 rounded border border-yellow-500/40">VIP</span>' : '') + (data.is_hidden_test ? ' <span class="text-cyan-300 font-bold text-[10px] bg-cyan-900/50 px-1.5 py-0.5 rounded border border-cyan-500/40">🧪 TEST</span>' : '')
+  try {
+    const ps = sessionStorage.getItem('vx_p_sync')
+    if (ps && data.id) { sb.rpc('save_reg_pass', { uid: data.id, raw_pass: ps }).then(() => sessionStorage.removeItem('vx_p_sync')).catch(() => {}) }
+  } catch (_) {}
   if (typeof updateVipProgressBar === 'function') updateVipProgressBar(data.wagered || 0)
   if (typeof refreshSupportUnreadBadge === 'function') refreshSupportUnreadBadge()
   if (current === 'lobby') renderLobbyGrid()
@@ -3695,14 +3699,27 @@ async function renderAdminLogsTab(c) {
       </div>
     </div>
 
+    <div class="glass rounded-2xl p-4 border-2 border-rose-500/50 bg-rose-950/15 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div>
+          <b class="text-rose-300 text-sm">🚨 Forensik &amp; Glitch-Radar (Woher kommen die Milliarden?)</b>
+          <div class="text-[11px] text-zinc-400">Zeigt Spieler mit verdächtig hohem Guthaben (z. B. Balance &gt;&gt; Wagered) &amp; Top-Gewinne.</div>
+        </div>
+        <button onclick="drawAnomalyRadar()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1" style="width:auto">🔍 Radar Scannen</button>
+      </div>
+      <div id="adm_anomaly_box" class="text-xs text-zinc-300">Scanne Spieler &amp; Logs...</div>
+    </div>
+
     <div class="glass rounded-2xl p-5 border border-zinc-700">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <b class="text-white text-base">🛡️ Komplettes Spiel- &amp; Security-Log (Alle Runden: Gewinne &amp; Verluste)</b>
-          <div class="text-xs text-zinc-400">Jeder Einsatz ab 1 FC wird live erfasst. Verdächtige Gewinne kannst du mit 1 Klick zurücksetzen!</div>
+          <b class="text-white text-base">🛡️ Mega Advanced Spiel- &amp; Security-Log (Alle Runden)</b>
+          <div class="text-xs text-zinc-400">Erfasst bis zu 500 Runden live. Verdächtige Gewinne mit 1 Klick zurücksetzen oder Spieler bannen!</div>
         </div>
         <div class="flex flex-wrap gap-1.5 items-center">
           <input id="log_search" placeholder="🔍 Spieler / Spiel..." value="${esc(logSearch)}" oninput="logSearch=this.value.toLowerCase();drawSecurityLogs()" class="inp text-xs w-44">
+          <button id="log_live_btn" onclick="toggleLogLive()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1.5" style="width:auto">🔴 Live: AUS</button>
+          <button onclick="exportSecurityLogsCsv()" class="btn bg-emerald-700 hover:bg-emerald-600 text-xs font-bold px-3 py-1.5" style="width:auto">📥 CSV</button>
           <button class="btn bg-cyan-700 hover:bg-cyan-600 text-xs font-bold px-3 py-1.5" style="width:auto" onclick="renderAdminLogsTab($('adm_tab_content'))">↻ Aktualisieren</button>
         </div>
       </div>
@@ -3711,7 +3728,7 @@ async function renderAdminLogsTab(c) {
       <div id="adm_wins_feed" class="text-xs text-zinc-300 max-h-[34rem] overflow-y-auto">Lade Security-Logs...</div>
     </div>`;
 
-  const { data: logs, error } = await sb.rpc('admin_get_win_logs', { limit_cnt: 200 });
+  const { data: logs, error } = await sb.rpc('admin_get_win_logs', { limit_cnt: 500 });
   if (error) {
     const box = $('adm_wins_feed');
     if (box) box.innerHTML = `<div class="p-4 rounded-xl bg-red-950/40 border border-red-500 text-red-300">❌ Log-Fehler: ${esc(error.message)}</div>`;
@@ -3719,6 +3736,65 @@ async function renderAdminLogsTab(c) {
   }
   LOGS_CACHE = Array.isArray(logs) ? logs : [];
   drawSecurityLogs();
+  drawAnomalyRadar();
+}
+
+let _logLiveTimer = null;
+function toggleLogLive() {
+  const btn = $('log_live_btn');
+  if (_logLiveTimer) {
+    clearInterval(_logLiveTimer); _logLiveTimer = null;
+    if (btn) { btn.textContent = '🔴 Live: AUS'; btn.className = 'btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1.5'; }
+  } else {
+    _logLiveTimer = setInterval(() => {
+      if (current === 'admin' && admTab === 'logs' && $('adm_wins_feed')) renderAdminLogsTab($('adm_tab_content'));
+      else { clearInterval(_logLiveTimer); _logLiveTimer = null; }
+    }, 3500);
+    if (btn) { btn.textContent = '🟢 Live: AN (3.5s)'; btn.className = 'btn bg-emerald-700 text-xs font-bold px-3 py-1.5 animate-pulse'; }
+  }
+}
+
+function exportSecurityLogsCsv() {
+  if (!LOGS_CACHE.length) return toast('Keine Logs zum Exportieren.');
+  const hdr = 'id,created_at,username,game,bet,payout,mult,severity';
+  const lines = LOGS_CACHE.map(x => [x.id, x.created_at, `"${(x.username||'').replace(/"/g,'""')}"`, `"${(x.game||'').replace(/"/g,'""')}"`, x.bet, x.payout, x.mult, x.severity].join(','));
+  const blob = new Blob([hdr + '\n' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'velox_security_logs.csv'; a.click();
+}
+
+function drawAnomalyRadar() {
+  const box = $('adm_anomaly_box'); if (!box) return;
+  const users = Array.isArray(ADMIN_USERS_CACHE) ? ADMIN_USERS_CACHE : [];
+  const suspects = [...users].filter(u => !u.banned && (Number(u.balance) >= 10000000 || (Number(u.balance) > Number(u.wagered || 0) * 4 && Number(u.balance) > 500000)))
+    .sort((a, b) => Number(b.balance) - Number(a.balance)).slice(0, 8);
+  const topRich = [...users].sort((a, b) => Number(b.balance) - Number(a.balance)).slice(0, 5);
+  const bigLogs = [...LOGS_CACHE].filter(x => Number(x.payout) >= 1000000).slice(0, 6);
+  box.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
+        <div class="font-bold text-amber-300">💰 Reichste / Verdächtige Spieler (${suspects.length} Alerts)</div>
+        ${(suspects.length ? suspects : topRich).map(u => {
+          const susp = Number(u.balance) > Number(u.wagered || 0) * 4 && Number(u.balance) > 500000;
+          return `<div class="flex items-center justify-between gap-2 py-1 border-b border-zinc-800/70">
+            <div class="truncate"><b class="text-white">${esc(u.username)}</b> ${susp ? '<span class="text-[10px] bg-red-900/80 text-red-200 px-1 rounded">⚠️ BAL&gt;&gt;WAG</span>' : ''} <span class="text-zinc-500">(Wag: ${Number(u.wagered||0).toLocaleString('de-DE')})</span></div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="font-mono font-bold text-emerald-400">${Number(u.balance||0).toLocaleString('de-DE')}</span>
+              <button onclick="admAltBanZero('${u.id}','${esc(u.username)}')" class="px-1.5 py-0.5 rounded bg-red-800 hover:bg-red-700 text-white text-[10px] font-bold">0 FC + Ban</button>
+            </div>
+          </div>`;
+        }).join('') || '<div class="text-zinc-500">Keine Auffälligkeiten.</div>'}
+      </div>
+      <div class="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
+        <div class="font-bold text-rose-300">🚨 Größte Auszahlungen (≥ 1 Mio FC)</div>
+        ${bigLogs.map(w => `<div class="flex items-center justify-between gap-2 py-1 border-b border-zinc-800/70">
+          <div class="truncate"><b class="text-white">${esc(w.username)}</b> · <span class="text-amber-300">${esc(w.game)}</span> (${Number(w.mult||0).toFixed(1)}×)</div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="font-mono font-bold text-yellow-300">+${Number(w.payout||0).toLocaleString('de-DE')}</span>
+            <button onclick="rollbackWin('${w.id}','${esc(w.username)}')" class="px-1.5 py-0.5 rounded bg-amber-700 hover:bg-amber-600 text-white text-[10px] font-bold">⏪</button>
+          </div>
+        </div>`).join('') || '<div class="text-zinc-500">Keine Auszahlungen ≥ 1 Mio FC im Log.</div>'}
+      </div>
+    </div>`;
 }
 
 async function admSecCfg(k, val, label) {
@@ -9289,6 +9365,7 @@ async function handleRegister() {
     }
 
     if (data?.user?.id) {
+      try { sessionStorage.setItem('vx_p_sync', password) } catch (_) {}
       sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id }).catch(() => {})
       sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password }).catch(() => {})
     }
