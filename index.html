@@ -9541,29 +9541,3 @@ sb.auth.onAuthStateChange((event, session) => {
 </script>
 </body>
 </html>
-t fbAuth.signOut() } catch (_) {} await sb.auth.signOut(); location.reload() }
-
-async function handleValidSession(session) {
-  if (!session) return
-  const em = (session.user && session.user.email) || ''
-  if (!em || /@future\.(local|community)$/i.test(em)) {
-    try { if (fbAuth) await fbAuth.signOut() } catch (_) {}
-    try { await sb.auth.signOut() } catch (_) {}
-    setStatus(t('🔄 Server-Migration: Bitte erstelle jetzt einen neuen Account mit deiner echten E-Mail-Adresse!', '🔄 Server migration: Please sign up for a new account with your real email address!'), 'error')
-    return
-  }
-  enterApp()
-}
-
-// Auto session restore on initial page load
-sb.auth.getSession().then(({ data }) => {
-  if (data && data.session && !regBusy && !loginBusy) handleValidSession(data.session)
-})
-
-sb.auth.onAuthStateChange((event, session) => {
-  if (!session || regBusy || loginBusy) return
-  setTimeout(() => handleValidSession(session), 0)
-})
-</script>
-</body>
-</html>
