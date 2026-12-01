@@ -9460,6 +9460,9 @@ async function handleRegister() {
       setAuthMode('login', true)
       setStatus(t('✅ Account erstellt! Du kannst dich jetzt direkt einloggen.', '✅ Account created! You can log in now.'), 'success')
     }
+  } catch (e) {
+    sfx.lose()
+    setStatus('❌ ' + (e?.message || 'Registrierungs-Fehler'), 'error')
   } finally {
     regBusy = false
     setAuthBusy(false)
@@ -9488,16 +9491,22 @@ async function handleLogin() {
       sfx.lose()
       setStatus(t('❌ E-Mail oder Passwort falsch! (Falls du neu bist, erst auf "Registrieren" klicken.)', '❌ Incorrect email or password! (If you are new, switch to Sign Up first.)'), 'error')
     } else if (data && data.session) {
-      if (fbAuth) fbAuth.signInWithEmailAndPassword(loginEmail, password).catch(() => {})
-      if (data.user?.id) {
-        const devId = await getHardwareFingerprint()
-        logActivity('auth', 'login', { email: loginEmail })
-        Promise.resolve(sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })).then(() => {}, () => {})
-        Promise.resolve(sb.rpc('record_device_login', { dev_id: devId })).then(() => {}, () => {})
-      }
       sfx.claim()
       enterApp()
+      if (fbAuth) fbAuth.signInWithEmailAndPassword(loginEmail, password).catch(() => {})
+      if (data.user?.id) {
+        logActivity('auth', 'login', { email: loginEmail })
+        Promise.resolve(sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })).then(() => {}, () => {})
+        getHardwareFingerprint().then(devId => {
+          Promise.resolve(sb.rpc('record_device_login', { dev_id: devId })).then(() => {}, () => {})
+        }).catch(() => {})
+      }
+    } else {
+      setStatus(t('❌ Keine Sitzung erhalten — bitte erneut versuchen.', '❌ No session returned — please try again.'), 'error')
     }
+  } catch (e) {
+    sfx.lose()
+    setStatus('❌ ' + (e?.message || 'Login-Fehler'), 'error')
   } finally {
     loginBusy = false
     setAuthBusy(false)
