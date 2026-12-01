@@ -20,6 +20,7 @@
 
     const counts = {
       all: _mlEvents.length,
+      audit: _mlEvents.filter(e => e.cat === 'audit').length,
       bet: _mlEvents.filter(e => e.cat === 'bet').length,
       user: _mlEvents.filter(e => e.cat === 'user').length,
       chat: _mlEvents.filter(e => e.cat === 'chat').length,
@@ -32,14 +33,15 @@
     if (kpis) {
       kpis.innerHTML = `
         <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Gesamt-Events</div><b class="text-white text-sm">${counts.all}</b></div>
-        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Bets / Accounts</div><b class="text-cyan-300 text-sm">${counts.bet} / ${counts.user}</b></div>
-        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Chat / Tickets</div><b class="text-amber-300 text-sm">${counts.chat} / ${counts.ticket}</b></div>
+        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Balance-Audit / Bets</div><b class="text-cyan-300 text-sm">${counts.audit} / ${counts.bet}</b></div>
+        <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Accounts / Chat / Tickets</div><b class="text-amber-300 text-sm">${counts.user} / ${counts.chat} / ${counts.ticket}</b></div>
         <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800"><div class="text-zinc-400">Devices / Kredite / JP</div><b class="text-emerald-300 text-sm">${counts.device} / ${counts.loan} / ${counts.jp}</b></div>`
     }
 
     if (tabs) {
       const defs = [
         ['all', '🌐 Alles'],
+        ['audit', '💰 Balance-Audit'],
         ['bet', '🎰 Bets'],
         ['user', '👥 Accounts'],
         ['chat', '💬 Chat'],
@@ -115,17 +117,36 @@
     const _esc = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])))
     const safe = p => { try { return Promise.resolve(p).then(r => r, () => ({ data: null })) } catch (_) { return Promise.resolve({ data: null }) } }
     try {
-      const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes] = await Promise.all([
+      const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes, auditRes] = await Promise.all([
         safe(sb.rpc('admin_get_win_logs', { limit_cnt: 300 })),
         safe(sb.rpc('admin_get_users')),
         safe(sb.rpc('chat_list', { chan: 'global' })),
         safe(sb.rpc('list_support_tickets')),
         safe(sb.rpc('admin_get_device_multiaccounts')),
         safe(sb.rpc('get_global_pot_history', {})),
-        safe(sb.rpc('admin_bank_loans', {}))
+        safe(sb.rpc('admin_bank_loans', {})),
+        safe(sb.rpc('admin_get_balance_audit_log', { limit_cnt: 250 }))
       ])
 
       const evs = []
+
+      if (Array.isArray(auditRes?.data)) {
+        auditRes.data.forEach(a => {
+          const d = Number(a.delta || 0)
+          const big = Math.abs(d) >= 1000000
+          evs.push({
+            cat: 'audit',
+            ts: a.created_at,
+            sortTs: new Date(a.created_at || 0).getTime(),
+            tag: '💰 AUDIT',
+            badge: big ? 'bg-rose-900/90 text-rose-200 border border-rose-500' : (d >= 0 ? 'bg-emerald-900/70 text-emerald-200' : 'bg-amber-900/70 text-amber-200'),
+            border: big ? 'border-rose-500/70' : 'border-zinc-800',
+            title: `${_esc(a.actor_username || 'system')} → ${_esc(a.target_username || a.target_uid)} (${d >= 0 ? '+' : ''}${d.toLocaleString('de-DE')} FC)`,
+            detail: `${Number(a.old_balance || 0).toLocaleString('de-DE')} FC → <b>${Number(a.new_balance || 0).toLocaleString('de-DE')} FC</b>${a.req_ip ? ` · IP: <span class="font-mono text-cyan-300">${_esc(a.req_ip)}</span>` : ''}`,
+            search: `${a.actor_username} ${a.target_username} ${a.req_ip || ''} ${a.delta} ${a.new_balance} audit`.toLowerCase()
+          })
+        })
+      }
 
       if (Array.isArray(logsRes?.data)) {
         logsRes.data.forEach(w => {
