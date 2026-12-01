@@ -9526,12 +9526,29 @@ async function handleValidSession(session) {
     setStatus(t('🔄 Server-Migration: Bitte erstelle jetzt einen neuen Account mit deiner echten E-Mail-Adresse!', '🔄 Server migration: Please sign up for a new account with your real email address!'), 'error')
     return
   }
+  try {
+    const { data: uData, error: uErr } = await sb.auth.getUser()
+    if (uErr || !uData?.user) {
+      try { await sb.auth.signOut() } catch (_) {}
+      return
+    }
+  } catch (_) {}
   enterApp()
 }
 
 // Auto session restore on initial page load
 sb.auth.getSession().then(({ data }) => {
   if (data && data.session && !regBusy && !loginBusy) handleValidSession(data.session)
+})
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (!session || regBusy || loginBusy) return
+  setTimeout(() => handleValidSession(session), 0)
+})
+</script>
+</body>
+</html>
+&& !regBusy && !loginBusy) handleValidSession(data.session)
 })
 
 sb.auth.onAuthStateChange((event, session) => {
