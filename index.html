@@ -4159,7 +4159,31 @@ function admDel(id) {
 }
 
 /* ================= Helfer ================= */
-async function call(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) { toast(error.message); return null } return data }
+function logActivity(category, action, details) {
+  try {
+    if (typeof sb === 'undefined') return
+    const clean = {}
+    if (details && typeof details === 'object') {
+      for (const k of Object.keys(details)) {
+        if (/pass|pwd|secret|token/i.test(k)) continue
+        clean[k] = details[k]
+      }
+    }
+    const dev = (typeof getDeviceId === 'function') ? getDeviceId() : ''
+    Promise.resolve(sb.rpc('log_activity', { p_category: category, p_action: action, p_details: clean, p_device_id: dev })).then(() => {}, () => {})
+  } catch (_) {}
+}
+async function call(fn, args) {
+  const { data, error } = await sb.rpc(fn, args)
+  if (error) { toast(error.message); return null }
+  if (fn && fn !== 'log_activity') {
+    const isAdminMut = (fn.startsWith('admin_') && !fn.startsWith('admin_get_') && fn !== 'admin_bank_loans') || fn === 'rollback_win' || fn === 'ban_user'
+    const isReadOnly = fn.startsWith('get_') || fn.startsWith('list_') || fn.startsWith('poll_') || fn.startsWith('check_') || fn.startsWith('admin_get_') || fn === 'chat_list' || fn === 'heartbeat' || fn === 'admin_bank_loans'
+    if (isAdminMut) logActivity('admin', fn, args)
+    else if (!isReadOnly) logActivity('player', fn, args)
+  }
+  return data
+}
 function readBet() {
   const bet = Math.floor(Number($('bet').value))
   if (!(bet >= 1)) { msg('Ungültiger Einsatz', 'lose'); return 0 }
