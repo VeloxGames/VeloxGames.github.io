@@ -6523,16 +6523,17 @@ PAGEINIT.stocks = async () => {
 }
 
 async function buyStock(tid, uname) {
-  const q = Number(prompt('Wie viele Aktien von ' + uname + ' kaufen?'))
+  const q = Math.floor(Number(prompt('Wie viele Aktien von ' + uname + ' kaufen? (Max: 500)')))
   if (!(q >= 1)) return
+  if (q > 500) return toast('❌ Maximal 500 Aktien pro Kauf erlaubt!')
   sfx.click()
   const d = await call('stocks_buy', { target: tid, qty: q })
   if (d) { sfx.claim(); setBalance(d.balance); toast('📈 ' + q + ' Aktien von ' + uname + ' gekauft!'); PAGEINIT.stocks() }
 }
 
 async function sellStock(tid, maxQ) {
-  const q = Number(prompt('Wie viele Aktien verkaufen? (Max: ' + maxQ + ')', maxQ))
-  if (!(q >= 1)) return
+  const q = Math.floor(Number(prompt('Wie viele Aktien verkaufen? (Max: ' + maxQ + ')', maxQ)))
+  if (!(q >= 1) || q > maxQ) return
   sfx.click()
   const d = await call('stocks_sell', { target: tid, qty: q })
   if (d) { sfx.win(); setBalance(d.balance); toast('💰 Verkauft für ' + Number(d.payout).toLocaleString('de-DE') + ' FC!'); PAGEINIT.stocks() }
