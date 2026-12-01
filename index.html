@@ -3524,12 +3524,40 @@ function renderAdminUsers(data) {
 }
 
 /* ================= TAB 4: SLOT-JACKPOTS & ECONOMY ================= */
-function renderAdminEconomyTab(c) { setTimeout(() => { admLoadCustomSlots(); admLoadAllSlotConfigs(); admLoadPromos(); admLoadBankLoans(); }, 0);
+function renderAdminEconomyTab(c) { setTimeout(() => { admLoadCustomSlots(); admLoadAllSlotConfigs(); admLoadPromos(); admLoadBankLoans(); admLoadShares(); admLoadVaults(); }, 0);
   const d = ADM_DATA;
   const gpot = Number(d.jackpot || 100000);
   const gMin = Math.max(1000, Math.floor(gpot / 25000));
 
   c.innerHTML = `
+    <!-- SPIELER-AKTIEN VERWALTEN -->
+    <div class="glass rounded-2xl p-5 border-2 border-cyan-500/50 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <div class="font-black text-lg text-cyan-300">📈 Spieler-Aktien Verwalten (Shares)</div>
+          <div class="text-xs text-zinc-400">Alle gekauften Spieler-Aktien einsehen und einzelne oder alle Anteile sofort entfernen.</div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="admRemoveShare(null, null)" class="btn bg-red-800 hover:bg-red-700 text-xs font-black px-3 py-1.5" style="width:auto">🔥 Alle Aktien löschen</button>
+          <button onclick="admLoadShares()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs px-3 py-1.5" style="width:auto">↻ Aktualisieren</button>
+        </div>
+      </div>
+      <div id="adm_shares_box" class="space-y-1.5 text-xs text-zinc-400 max-h-72 overflow-y-auto">Lade Aktien...</div>
+    </div>
+    <!-- VIP TRESORE VERWALTEN -->
+    <div class="glass rounded-2xl p-5 border-2 border-amber-500/50 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <div class="font-black text-lg text-amber-300">💎 VIP Tresore Verwalten (Vaults)</div>
+          <div class="text-xs text-zinc-400">Sieh alle im Tresor versteckten Coins und leere einzelne oder alle Tresore.</div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="admClearVault(null)" class="btn bg-red-800 hover:bg-red-700 text-xs font-black px-3 py-1.5" style="width:auto">🔥 Alle Tresore leeren</button>
+          <button onclick="admLoadVaults()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs px-3 py-1.5" style="width:auto">↻ Aktualisieren</button>
+        </div>
+      </div>
+      <div id="adm_vaults_box" class="space-y-1.5 text-xs text-zinc-400 max-h-72 overflow-y-auto">Lade Tresore...</div>
+    </div>
     <!-- BANK-KREDIT-ANFRAGEN -->
     <div class="glass rounded-2xl p-5 border-2 border-emerald-500/50 mb-4">
       <div class="flex items-center justify-between mb-3">
@@ -6896,6 +6924,7 @@ async function admLoadBankLoans() {
           ? `<button onclick="admDecideBankLoan(${l.id}, true)" class="btn bg-emerald-600 hover:bg-emerald-500 text-xs font-black px-3 py-1" style="width:auto">✅ Genehmigen</button>
              <button onclick="admDecideBankLoan(${l.id}, false)" class="btn bg-red-700 hover:bg-red-600 text-xs font-bold px-3 py-1" style="width:auto">❌ Ablehnen</button>`
           : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-800 text-zinc-300">${l.status}</span>`}
+        <button onclick="admDeleteBankLoan(${l.id})" class="btn bg-zinc-800 hover:bg-red-800 text-xs px-2 py-1" style="width:auto" title="Kredit löschen">🗑️</button>
       </div>
     </div>`).join('')
 }
@@ -6903,6 +6932,52 @@ async function admDecideBankLoan(id, approve) {
   sfx.click()
   const d = await call('admin_bank_loan_decide', { loan_id: id, approve })
   if (d) { toast(approve ? '✅ Kredit genehmigt & ausgezahlt!' : '❌ Kredit abgelehnt'); admLoadBankLoans(); loadAdminFullDashboard() }
+}
+async function admDeleteBankLoan(id) {
+  if (!confirm('Diesen Bank-Kredit wirklich löschen?')) return
+  sfx.click()
+  const { error } = await sb.rpc('admin_delete_bank_loan', { p_loan_id: id })
+  if (error) return toast('❌ ' + error.message)
+  logActivity('admin', 'admin_delete_bank_loan', { loan_id: id })
+  toast('🗑️ Bank-Kredit gelöscht!'); admLoadBankLoans()
+}
+async function admLoadShares() {
+  const box = $('adm_shares_box'); if (!box) return
+  const { data, error } = await sb.rpc('admin_list_all_shares')
+  if (error) { box.innerHTML = `<div class="text-rose-400">Fehler: ${esc(error.message)} (Bitte admin_shares_and_vault_tools.sql ausführen)</div>`; return }
+  if (!Array.isArray(data) || !data.length) { box.innerHTML = '<div class="text-zinc-500">Keine Spieler-Aktien im Umlauf.</div>'; return }
+  box.innerHTML = data.map(s => `
+    <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-black/35 border border-zinc-800">
+      <div><b class="text-white">${esc(s.holder_name)}</b> hält <b class="text-cyan-300 font-mono">${Number(s.qty).toLocaleString('de-DE')}×</b> Aktien von <b class="text-emerald-300">${esc(s.target_name)}</b></div>
+      <button onclick="admRemoveShare('${s.holder_id}', '${s.target_id}')" class="btn bg-red-800 hover:bg-red-700 text-[11px] font-bold px-2.5 py-1" style="width:auto">🗑️ Entfernen</button>
+    </div>`).join('')
+}
+async function admRemoveShare(holderId, targetId) {
+  if (!confirm(holderId ? 'Diese Aktien-Position wirklich entfernen?' : 'ALLE Spieler-Aktien unwiderruflich löschen?')) return
+  sfx.click()
+  const { error } = await sb.rpc('admin_remove_share', { p_holder: holderId, p_target: targetId })
+  if (error) return toast('❌ ' + error.message)
+  logActivity('admin', 'admin_remove_share', { holder_id: holderId, target_id: targetId })
+  toast('🗑️ Aktien entfernt!'); admLoadShares()
+}
+async function admLoadVaults() {
+  const box = $('adm_vaults_box'); if (!box) return
+  const { data, error } = await sb.rpc('admin_list_vaults')
+  if (error) { box.innerHTML = `<div class="text-rose-400">Fehler: ${esc(error.message)} (Bitte admin_shares_and_vault_tools.sql ausführen)</div>`; return }
+  if (!Array.isArray(data) || !data.length) { box.innerHTML = '<div class="text-zinc-500">Alle Tresore sind leer (0 FC).</div>'; return }
+  box.innerHTML = data.map(v => `
+    <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-black/35 border border-zinc-800">
+      <div><b class="text-white">${esc(v.username)}</b> · Tresor: <b class="text-amber-300 font-mono">${Number(v.vault_amount).toLocaleString('de-DE')} FC</b></div>
+      <button onclick="admClearVault('${v.user_id}')" class="btn bg-red-800 hover:bg-red-700 text-[11px] font-bold px-2.5 py-1" style="width:auto">🗑️ Tresor leeren</button>
+    </div>`).join('')
+}
+async function admClearVault(uid) {
+  if (!confirm(uid ? 'Tresor dieses Spielers wirklich auf 0 FC setzen?' : 'ALLE VIP-Tresore auf 0 FC setzen?')) return
+  sfx.click()
+  const { error } = await sb.rpc('admin_clear_vault', { p_uid: uid })
+  if (error) return toast('❌ ' + error.message)
+  logActivity('admin', 'admin_clear_vault', { user_id: uid })
+  toast('🗑️ Tresor geleert!'); admLoadVaults()
 }
 
 /* ================= SPIELER-FIRMEN, ARBEITSMARKT & ANTI-BROKE-SYSTEM ================= */
