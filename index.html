@@ -9181,12 +9181,66 @@ const fakeEmail = u => {
   return str.replace(/[^a-z0-9]/g, '') + '@future.community'
 }
 
+let _hwFpCache = null
+async function getHardwareFingerprint() {
+  if (_hwFpCache) return _hwFpCache
+  try {
+    const parts = [
+      navigator.platform || '',
+      navigator.hardwareConcurrency || 0,
+      navigator.deviceMemory || 0,
+      screen.width + 'x' + screen.height + 'x' + screen.colorDepth,
+      Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      navigator.language || ''
+    ]
+    try {
+      const cv = document.createElement('canvas')
+      cv.width = 240; cv.height = 40
+      const ctx = cv.getContext('2d')
+      if (ctx) {
+        ctx.textBaseline = 'top'
+        ctx.font = '14px Arial'
+        ctx.fillStyle = '#f60'
+        ctx.fillRect(10, 2, 60, 20)
+        ctx.fillStyle = '#069'
+        ctx.fillText('VeloxFP-v2!@#', 2, 15)
+        parts.push(cv.toDataURL().slice(-64))
+      }
+    } catch (_) {}
+    try {
+      const gl = document.createElement('canvas').getContext('webgl')
+      if (gl) {
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info')
+        if (dbg) parts.push(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + '|' + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
+      }
+    } catch (_) {}
+    const buf = new TextEncoder().encode(parts.join('||'))
+    if (crypto && crypto.subtle) {
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf)
+      const hex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
+      _hwFpCache = 'hw_' + hex
+    }
+  } catch (_) {}
+  if (!_hwFpCache) _hwFpCache = getDeviceId()
+  try {
+    localStorage.setItem('fg_device_id', _hwFpCache)
+    document.cookie = 'fg_device_id=' + encodeURIComponent(_hwFpCache) + ';path=/;max-age=31536000;SameSite=Lax'
+  } catch (_) {}
+  return _hwFpCache
+}
+setTimeout(() => { getHardwareFingerprint().catch(() => {}) }, 100)
+
 function getDeviceId() {
+  if (_hwFpCache) return _hwFpCache
   let id = localStorage.getItem('fg_device_id')
   if (!id) {
-    id = 'dev_' + (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)))
-    localStorage.setItem('fg_device_id', id)
+    const m = document.cookie.match(/(?:^|;\s*)fg_device_id=([^;]+)/)
+    if (m) id = decodeURIComponent(m[1])
   }
+  if (!id) {
+    id = 'dev_' + (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)))
+  }
+  try { localStorage.setItem('fg_device_id', id) } catch (_) {}
   return id
 }
 
@@ -9349,11 +9403,11 @@ async function handleRegister() {
     const canonEmail = canonicalizeEmail(email)
     const username = ($('username').value || '').trim(), password = $('password').value || ''
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus(t('Bitte eine gültige E-Mail-Adresse eingeben!', 'Please enter a valid email address!'), 'error')
-    if (/(@future\.local|@future\.community|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.)/i.test(email)) return setStatus(t('Wegwerf-E-Mails sind nicht erlaubt!', 'Disposable email addresses are not allowed!'), 'error')
+    if (/(@future\.local|@future\.community|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.|@sharklasers\.|@dispostable\.|@getnada\.|@mohmal\.|@temp-mail\.|@throwaway\.|@fakemail\.|@maildrop\.|@mintemail\.|@emailondeck\.|@burnermail\.|@trash-mail\.|@inboxbear\.)/i.test(email)) return setStatus(t('Wegwerf-E-Mails sind nicht erlaubt!', 'Disposable email addresses are not allowed!'), 'error')
     if (username.length < 3 || username.includes('@')) return setStatus(t('Username muss min. 3 Zeichen haben (ohne @)', 'Username must be at least 3 characters (no @)'), 'error')
     if (password.length < 6) return setStatus(t('Passwort muss min. 6 Zeichen haben', 'Password must be at least 6 characters'), 'error')
 
-    const devId = getDeviceId()
+    const devId = await getHardwareFingerprint()
     const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: canonEmail })
     if (chkErr) {
       sfx.lose()
