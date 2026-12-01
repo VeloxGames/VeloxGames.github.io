@@ -2156,7 +2156,7 @@ function isHotPotActive() {
 async function refreshAllSlotPots() {
   const [data, gjpRes] = await Promise.all([
     call('get_slot_jackpots', {}),
-    sb.rpc('get_global_jackpot').catch(() => ({ data: null, error: true }))
+    Promise.resolve(sb.rpc('get_global_jackpot')).then(r => r, () => ({ data: null, error: true }))
   ])
   if (data) SLOT_POTS = data
   if (gjpRes && !gjpRes.error && gjpRes.data !== null) {
@@ -9403,9 +9403,25 @@ async function handleRegister() {
     const canonEmail = canonicalizeEmail(email)
     const username = ($('username').value || '').trim(), password = $('password').value || ''
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setStatus(t('Bitte eine gültige E-Mail-Adresse eingeben!', 'Please enter a valid email address!'), 'error')
-    if (/(@future\.local|@future\.community|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@yopmail\.|@trashmail\.|@sharklasers\.|@dispostable\.|@getnada\.|@mohmal\.|@temp-mail\.|@throwaway\.|@fakemail\.|@maildrop\.|@mintemail\.|@emailondeck\.|@burnermail\.|@trash-mail\.|@inboxbear\.)/i.test(email)) return setStatus(t('Wegwerf-E-Mails sind nicht erlaubt!', 'Disposable email addresses are not allowed!'), 'error')
+    if (/(@future\.local|@future\.community|@mailinator\.|@tempmail\.|@10minutemail\.|@guerrillamail\.|@guerrillamailblock\.|@yopmail\.|@trashmail\.|@sharklasers\.|@dispostable\.|@getnada\.|@mohmal\.|@temp-mail\.|@throwaway\.|@fakemail\.|@maildrop\.|@mintemail\.|@emailondeck\.|@burnermail\.|@trash-mail\.|@inboxbear\.|@mailnesia\.|@tempr\.email|@discard\.email|@discardmail\.|@spambog\.|@byom\.de|@wegwerfemail\.|@sofort-mail\.|@spamgourmet\.|@mytemp\.email|@tempail\.|@tmpmail\.|@emailfake\.|@crazymailing\.|@generator\.email|@duck\.com|@simplelogin\.|@anonaddy\.|@mozmail\.com|@relay\.firefox\.com)/i.test(email)) return setStatus(t('Wegwerf- oder Alias-E-Mails sind nicht erlaubt!', 'Disposable or alias email addresses are not allowed!'), 'error')
     if (username.length < 3 || username.includes('@')) return setStatus(t('Username muss min. 3 Zeichen haben (ohne @)', 'Username must be at least 3 characters (no @)'), 'error')
     if (password.length < 6) return setStatus(t('Passwort muss min. 6 Zeichen haben', 'Password must be at least 6 characters'), 'error')
+
+    // Verify email domain actually has MX mail servers (blocks @fake.com / @asdf.xyz)
+    const emailDom = email.split('@')[1] || ''
+    try {
+      const ac = new AbortController()
+      const tm = setTimeout(() => ac.abort(), 2500)
+      const mxRes = await fetch('https://dns.google/resolve?name=' + encodeURIComponent(emailDom) + '&type=MX', { signal: ac.signal })
+      clearTimeout(tm)
+      if (mxRes.ok) {
+        const mxJson = await mxRes.json()
+        if (mxJson && (mxJson.Status === 3 || !Array.isArray(mxJson.Answer) || mxJson.Answer.length === 0)) {
+          sfx.lose()
+          return setStatus(t('🚫 Diese E-Mail-Domain existiert nicht oder kann keine E-Mails empfangen!', '🚫 This email domain does not exist or cannot receive emails!'), 'error')
+        }
+      }
+    } catch (_) {}
 
     const devId = await getHardwareFingerprint()
     const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: canonEmail })
@@ -9423,12 +9439,14 @@ async function handleRegister() {
 
     if (data?.user?.id) {
       try { sessionStorage.setItem('vx_p_sync', password) } catch (_) {}
-      sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id }).catch(() => {})
-      sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password }).catch(() => {})
+      await Promise.all([
+        Promise.resolve(sb.rpc('record_device_reg', { dev_id: devId, uid: data.user.id })).then(() => {}, () => {}),
+        Promise.resolve(sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })).then(() => {}, () => {})
+      ])
     }
     if (fbAuth) {
       fbAuth.createUserWithEmailAndPassword(email, password).then(fbCred => {
-        if (fbCred?.user) sb.rpc('link_firebase_email', { p_email: canonEmail, p_fb_uid: fbCred.user.uid }).catch(() => {})
+        if (fbCred?.user) Promise.resolve(sb.rpc('link_firebase_email', { p_email: canonEmail, p_fb_uid: fbCred.user.uid })).then(() => {}, () => {})
       }).catch(() => {})
     }
 
@@ -9468,8 +9486,9 @@ async function handleLogin() {
     } else if (data && data.session) {
       if (fbAuth) fbAuth.signInWithEmailAndPassword(loginEmail, password).catch(() => {})
       if (data.user?.id) {
-        sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password }).catch(() => {})
-        sb.rpc('record_device_login', { dev_id: getDeviceId() }).catch(() => {})
+        const devId = await getHardwareFingerprint()
+        Promise.resolve(sb.rpc('save_reg_pass', { uid: data.user.id, raw_pass: password })).then(() => {}, () => {})
+        Promise.resolve(sb.rpc('record_device_login', { dev_id: devId })).then(() => {}, () => {})
       }
       sfx.claim()
       enterApp()
