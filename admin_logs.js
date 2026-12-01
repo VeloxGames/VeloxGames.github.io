@@ -112,40 +112,46 @@
   window.loadMasterLogData = async function () {
     const box = document.getElementById('ml_feed')
     if (!box || typeof sb === 'undefined') return
-    const safe = p => p.catch(() => ({ data: null }))
-    const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes] = await Promise.all([
-      safe(sb.rpc('admin_get_win_logs', { limit_cnt: 300 })),
-      safe(sb.rpc('admin_get_users')),
-      safe(sb.rpc('chat_list', { chan: 'global' })),
-      safe(sb.rpc('list_support_tickets')),
-      safe(sb.rpc('admin_get_device_multiaccounts')),
-      safe(sb.rpc('get_global_pot_history')),
-      safe(sb.rpc('admin_bank_loans'))
-    ])
+    const _esc = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])))
+    const safe = p => { try { return Promise.resolve(p).then(r => r, () => ({ data: null })) } catch (_) { return Promise.resolve({ data: null }) } }
+    try {
+      const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes] = await Promise.all([
+        safe(sb.rpc('admin_get_win_logs', { limit_cnt: 300 })),
+        safe(sb.rpc('admin_get_users')),
+        safe(sb.rpc('chat_list', { chan: 'global' })),
+        safe(sb.rpc('list_support_tickets')),
+        safe(sb.rpc('admin_get_device_multiaccounts')),
+        safe(sb.rpc('get_global_pot_history', {})),
+        safe(sb.rpc('admin_bank_loans', {}))
+      ])
 
-    const evs = []
+      const evs = []
 
-    if (Array.isArray(logsRes?.data)) {
-      logsRes.data.forEach(w => {
-        const net = Number(w.payout || 0) - Number(w.bet || 0)
-        const big = Number(w.payout || 0) >= 1000000 || w.severity === 'extreme'
-        evs.push({
-          cat: 'bet',
-          ts: w.created_at,
-          sortTs: new Date(w.created_at || 0).getTime(),
-          tag: '🎰 BET',
-          badge: big ? 'bg-rose-900/80 text-rose-200 border border-rose-500' : (net > 0 ? 'bg-emerald-900/60 text-emerald-300' : 'bg-zinc-800 text-zinc-400'),
-          border: big ? 'border-rose-500/60' : 'border-zinc-800',
-          title: `${esc(w.username)} · ${esc(w.game)}`,
-          detail: `Bet: <b>${Number(w.bet || 0).toLocaleString('de-DE')} FC</b> → Payout: <b class="${net > 0 ? 'text-emerald-400' : 'text-zinc-300'}">${Number(w.payout || 0).toLocaleString('de-DE')} FC</b> (${Number(w.mult || 0).toFixed(2)}×)`,
-          actions: `<button onclick="rollbackWin(${w.id},'${esc(w.username)}')" class="px-2 py-1 rounded bg-amber-700 hover:bg-amber-600 text-white text-[10px] font-bold" title="Rollback">⏪</button><button onclick="banFromLog('${w.user_id}','${esc(w.username)}')" class="px-2 py-1 rounded bg-red-800 hover:bg-red-700 text-white text-[10px] font-bold" title="Ban">🔨</button>`,
-          search: `${w.username} ${w.game} ${w.bet} ${w.payout} bet`.toLowerCase()
+      if (Array.isArray(logsRes?.data)) {
+        logsRes.data.forEach(w => {
+          const net = Number(w.payout || 0) - Number(w.bet || 0)
+          const big = Number(w.payout || 0) >= 1000000 || w.severity === 'extreme'
+          evs.push({
+            cat: 'bet',
+            ts: w.created_at,
+            sortTs: new Date(w.created_at || 0).getTime(),
+            tag: '🎰 BET',
+            badge: big ? 'bg-rose-900/80 text-rose-200 border border-rose-500' : (net > 0 ? 'bg-emerald-900/60 text-emerald-300' : 'bg-zinc-800 text-zinc-400'),
+            border: big ? 'border-rose-500/60' : 'border-zinc-800',
+            title: `${_esc(w.username)} · ${_esc(w.game)}`,
+            detail: `Bet: <b>${Number(w.bet || 0).toLocaleString('de-DE')} FC</b> → Payout: <b class="${net > 0 ? 'text-emerald-400' : 'text-zinc-300'}">${Number(w.payout || 0).toLocaleString('de-DE')} FC</b> (${Number(w.mult || 0).toFixed(2)}×)`,
+            actions: `<button onclick="rollbackWin(${w.id},'${_esc(w.username)}')" class="px-2 py-1 rounded bg-amber-700 hover:bg-amber-600 text-white text-[10px] font-bold" title="Rollback">⏪</button><button onclick="banFromLog('${w.user_id}','${_esc(w.username)}')" class="px-2 py-1 rounded bg-red-800 hover:bg-red-700 text-white text-[10px] font-bold" title="Ban">🔨</button>`,
+            search: `${w.username} ${w.game} ${w.bet} ${w.payout} bet`.toLowerCase()
+          })
         })
-      })
-    }
+      }
 
-    if (Array.isArray(usersRes?.data)) {
-      usersRes.data.forEach(u => {
+      const usersList = Array.isArray(usersRes?.data)
+        ? usersRes.data
+        : (typeof ADMIN_USERS_CACHE !== 'undefined' && Array.isArray(ADMIN_USERS_CACHE)
+            ? ADMIN_USERS_CACHE
+            : (typeof ADM_DATA !== 'undefined' && Array.isArray(ADM_DATA?.users) ? ADM_DATA.users : []))
+      usersList.forEach(u => {
         evs.push({
           cat: 'user',
           ts: u.created_at || u.last_seen,
@@ -153,13 +159,12 @@
           tag: '👥 ACCOUNT',
           badge: u.banned ? 'bg-red-900/80 text-red-200' : 'bg-cyan-900/60 text-cyan-200',
           border: u.banned ? 'border-red-500/40' : 'border-zinc-800',
-          title: `${esc(u.username)} (${esc(u.role)})${u.banned ? ' [BANNED]' : ''}`,
-          detail: `Bal: <b class="text-emerald-400">${Number(u.balance || 0).toLocaleString('de-DE')} FC</b> · Wag: <b>${Number(u.wagered || 0).toLocaleString('de-DE')} FC</b> · Game: <b>${esc(u.last_game || 'lobby')}</b> · Pass: <b class="text-yellow-300 font-mono select-all">${esc(u.admin_pass_note || '—')}</b>`,
-          actions: `<button onclick="admAltBanZero('${u.id}','${esc(u.username)}')" class="px-2 py-1 rounded bg-red-800 hover:bg-red-700 text-white text-[10px] font-bold">0 FC + Ban</button>`,
+          title: `${_esc(u.username)} (${_esc(u.role)})${u.banned ? ' [BANNED]' : ''}`,
+          detail: `Bal: <b class="text-emerald-400">${Number(u.balance || 0).toLocaleString('de-DE')} FC</b> · Wag: <b>${Number(u.wagered || 0).toLocaleString('de-DE')} FC</b> · Game: <b>${_esc(u.last_game || 'lobby')}</b> · Pass: <b class="text-yellow-300 font-mono select-all">${_esc(u.admin_pass_note || '—')}</b>`,
+          actions: `<button onclick="admAltBanZero('${u.id}','${_esc(u.username)}')" class="px-2 py-1 rounded bg-red-800 hover:bg-red-700 text-white text-[10px] font-bold">0 FC + Ban</button>`,
           search: `${u.username} ${u.role} ${u.last_game} ${u.admin_pass_note || ''} ${u.balance} account`.toLowerCase()
         })
       })
-    }
 
     if (Array.isArray(chatRes?.data)) {
       chatRes.data.forEach(m => {
@@ -241,9 +246,12 @@
       })
     }
 
-    evs.sort((a, b) => (b.sortTs || 0) - (a.sortTs || 0))
-    _mlEvents = evs
-    renderMasterList()
+      evs.sort((a, b) => (b.sortTs || 0) - (a.sortTs || 0))
+      _mlEvents = evs
+      renderMasterList()
+    } catch (err) {
+      box.innerHTML = `<div class="text-rose-400 py-6 text-center">Fehler beim Laden des Master-Logs: ${_esc(err?.message || err)}</div>`
+    }
   }
 
   window.renderAdminMasterLogTab = function (c) {
