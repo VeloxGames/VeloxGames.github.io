@@ -58,15 +58,21 @@ BEGIN
     END IF;
   END IF;
 
-  -- Wipe all economy/inventory/company/loan/crypto/mining tables (keeps accounts, passwords, chat)
+  -- Wipe all economy/inventory/company/loan/crypto/mining tables (child tables before parents, WHERE true for Supabase safeupdate)
   FOREACH v_tbl IN ARRAY ARRAY[
-    'case_inv', 'user_cases', 'companies', 'company_shares', 'company_bonds',
-    'company_offers', 'company_workers', 'mining_rigs', 'crypto_positions',
-    'bank_loans', 'loans', 'p2p_pawn_loans', 'market_listings', 'case_battles'
+    'case_inv', 'user_cases',
+    'company_shares', 'company_bonds', 'company_offers', 'company_workers', 'companies',
+    'mining_rigs', 'crypto_positions',
+    'p2p_pawn_loans', 'bank_loans', 'loans',
+    'market_listings', 'case_battles'
   ]
   LOOP
     IF to_regclass('public.' || v_tbl) IS NOT NULL THEN
-      EXECUTE format('DELETE FROM public.%I', v_tbl);
+      BEGIN
+        EXECUTE format('DELETE FROM public.%I WHERE true', v_tbl);
+      EXCEPTION WHEN OTHERS THEN
+        NULL;
+      END;
     END IF;
   END LOOP;
 
@@ -79,6 +85,49 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.admin_reset_all_profiles(numeric) TO authenticated;
+
+-- Also ensure admin_delete(target) cleans up all user-owned items/companies/loans before deleting profile & auth.user
+DROP FUNCTION IF EXISTS public.admin_delete(uuid);
+CREATE OR REPLACE FUNCTION public.admin_delete(target uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_tbl text;
+  v_col text;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin') THEN
+    RAISE EXCEPTION 'Unauthorized';
+  END IF;
+
+  FOREACH v_tbl IN ARRAY ARRAY[
+    'device_registrations', 'ip_registrations', 'case_inv', 'user_cases',
+    'company_shares', 'company_bonds', 'company_offers', 'company_workers', 'companies',
+    'mining_rigs', 'crypto_positions', 'p2p_pawn_loans', 'bank_loans', 'loans',
+    'market_listings', 'wins_feed', 'support_tickets'
+  ]
+  LOOP
+    IF to_regclass('public.' || v_tbl) IS NOT NULL THEN
+      FOR v_col IN
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = v_tbl
+          AND column_name IN ('user_id', 'owner_id', 'ceo_id', 'holder_id', 'buyer_id', 'seller_id', 'borrower_id', 'lender_id')
+      LOOP
+        BEGIN
+          EXECUTE format('DELETE FROM public.%I WHERE %I = $1', v_tbl, v_col) USING target;
+        EXCEPTION WHEN OTHERS THEN
+          NULL;
+        END;
+      END LOOP;
+    END IF;
+  END LOOP;
+
+  DELETE FROM public.profiles WHERE id = target;
+  DELETE FROM auth.users WHERE id = target;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.admin_delete(uuid) TO authenticated;
 
 -- =========================================================
 -- 2. UNBREAKABLE LOCKDOWN (ADMIN TOGGLE + DB ENFORCEMENT)
