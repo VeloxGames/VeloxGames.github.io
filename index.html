@@ -4221,6 +4221,7 @@ async function call(fn, args) {
 function readBet() {
   const bet = Math.floor(Number($('bet').value))
   if (!(bet >= 1)) { msg('Ungültiger Einsatz', 'lose'); return 0 }
+  if (bet > 10000000) { msg('Maximaler Einsatz: 10.000.000 FC', 'lose'); return 0 }
   if (bet > balance) { msg('Nicht genug Coins', 'lose'); return 0 }
   return bet
 }
