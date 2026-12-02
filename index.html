@@ -116,7 +116,7 @@
     <button id="loginBtn" type="button" onclick="handleLogin()" class="btn w-full bg-cyan-600 font-bold shadow-lg hover:bg-cyan-500 active:scale-95">Einloggen</button>
     <button id="registerBtn" type="button" onclick="handleRegister()" class="btn w-full bg-emerald-600 font-bold shadow-lg hover:bg-emerald-500 active:scale-95 hidden">Registrieren</button>
     <div class="mt-4 pt-4 border-t border-zinc-800 flex justify-between items-center text-xs text-zinc-400">
-      <span class="text-zinc-500">🔒 Nur 1 Account pro Gerät</span>
+      <span class="text-zinc-500">🎮 Schnelle Anmeldung</span>
       <span class="text-zinc-600">•</span>
       <span class="text-zinc-500">Kein E-Mail-Zwang</span>
     </div>
@@ -9682,11 +9682,6 @@ async function handleRegister() {
     const email = usernameToEmail(username)
 
     const devId = await getHardwareFingerprint()
-    const { error: chkErr } = await sb.rpc('check_reg_eligibility', { dev_id: devId, p_canon_email: email })
-    if (chkErr) {
-      sfx.lose()
-      return setStatus('🚫 ' + chkErr.message, 'error')
-    }
 
     setStatus(t('Erstelle Account...', 'Creating account...'))
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { username } } })
