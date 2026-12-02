@@ -1109,23 +1109,25 @@ async function loadProfile() {
     window.addEventListener('online', () => setOffline(false))
     if (typeof navigator !== 'undefined' && navigator.onLine === false) setOffline(true)
 
-    sb.rpc('poll_troll').then(({ data }) => { if (data && data.troll) triggerClientTroll(data.troll) }).catch(() => {})
+    const applyPollState = data => {
+      if (!data) return
+      if (data.troll) triggerClientTroll(data.troll, data.msg, data.no_prank)
+      updateLiveDropBanner(data.drop)
+      updateLiveQuizBanner(data.quiz)
+      updateLockdownState(data.lockdown, data.lockdown_reason)
+      updateHappyHourBanner(data.happy_hour)
+      if (data.global_jp_event) handleGlobalJpAlert(data.global_jp_event)
+      if (Array.isArray(data.maintenance_games)) MAINT_GAMES = new Set(data.maintenance_games)
+      if (data.maintenance_reasons && typeof data.maintenance_reasons === 'object') MAINT_REASONS = data.maintenance_reasons
+    }
+    sb.rpc('poll_troll').then(({ data }) => applyPollState(data)).catch(() => {})
     hb = setInterval(async () => {
       if (typeof document !== 'undefined' && document.hidden) return
       try {
         const { data, error } = await sb.rpc('poll_troll')
         if (error) { setOffline(true); return }
         setOffline(false)
-        if (data) {
-          if (data.troll) triggerClientTroll(data.troll, data.msg, data.no_prank)
-          updateLiveDropBanner(data.drop)
-          updateLiveQuizBanner(data.quiz)
-          updateLockdownState(data.lockdown, data.lockdown_reason)
-          updateHappyHourBanner(data.happy_hour)
-          if (data.global_jp_event) handleGlobalJpAlert(data.global_jp_event)
-          if (Array.isArray(data.maintenance_games)) MAINT_GAMES = new Set(data.maintenance_games)
-          if (data.maintenance_reasons && typeof data.maintenance_reasons === 'object') MAINT_REASONS = data.maintenance_reasons
-        }
+        applyPollState(data)
         refreshGlobalJpTicker()
         if (current === 'slots' && typeof refreshAllSlotPots === 'function') refreshAllSlotPots()
         if (++_tickerCnt % 6 === 0) {
@@ -4208,6 +4210,11 @@ function logActivity(category, action, details) {
   } catch (_) {}
 }
 async function call(fn, args) {
+  const isReadOnlyPre = fn && (fn.startsWith('get_') || fn.startsWith('list_') || fn.startsWith('poll_') || fn.startsWith('check_') || fn === 'chat_list' || fn === 'custom_slots_list')
+  if (typeof SERVER_LOCKDOWN !== 'undefined' && SERVER_LOCKDOWN && ROLE !== 'admin' && !isReadOnlyPre) {
+    toast('🚨 Server-Lockdown aktiv! Aktionen sind vorübergehend gesperrt.')
+    return null
+  }
   const { data, error } = await sb.rpc(fn, args)
   if (error) { toast(error.message); return null }
   if (fn && fn !== 'log_activity') {
@@ -5891,8 +5898,8 @@ VIEWS.crypto = () => `
           <select id="cr_coin" onchange="selectCryptoCoin(this.value)" class="inp w-full text-xs">${Object.entries(CR_COINS).map(([k, c]) => `<option value="${k}" ${k===crSelCoin?'selected':''}>${c.icon} ${c.name} (${k})</option>`).join('')}</select>
         </div>
         <div>
-          <label class="text-xs text-zinc-400 block mb-1">Hebel (2× – 25×)</label>
-          <select id="cr_lev" class="inp w-full text-xs"><option value="2">2× Sicher</option><option value="5">5× Moderat</option><option value="10" selected>10× Turbo</option><option value="20">20× High-Risk</option><option value="25">25× Degen</option></select>
+          <label class="text-xs text-zinc-400 block mb-1">Hebel (2× – 15×)</label>
+          <select id="cr_lev" class="inp w-full text-xs"><option value="2">2× Sicher</option><option value="5">5× Moderat</option><option value="10" selected>10× Turbo</option><option value="15">15× Max</option></select>
         </div>
         <div>
           <label class="text-xs text-zinc-400 block mb-1">Einsatz (FC, Min 10)</label>
@@ -9031,11 +9038,14 @@ async function admVote(vid, st) { sfx.click(); const d = await call('admin_vote_
 
 
 /* ================= SERVER LOCKDOWN & CUSTOM SLOTS ================= */
+let SERVER_LOCKDOWN = false
 function updateLockdownState(isLd, reason) {
+  const active = isLd === true || isLd === 'true' || isLd === 1
+  SERVER_LOCKDOWN = active
   const ov = $('lockdown-overlay'), admSt = $('adm-ld-status')
-  if (admSt) admSt.innerHTML = isLd ? '<b class="text-red-400 animate-pulse">🔒 AKTIV (Spieler gesperrt!)</b>' : '<b class="text-emerald-400">🟢 Normalbetrieb</b>'
+  if (admSt) admSt.innerHTML = active ? '<b class="text-red-400 animate-pulse">🔒 AKTIV (Spieler gesperrt!)</b>' : '<b class="text-emerald-400">🟢 Normalbetrieb</b>'
   if (!ov) return
-  if (isLd && ROLE !== 'admin') {
+  if (active && ROLE !== 'admin') {
     if ($('lockdown-reason-txt')) $('lockdown-reason-txt').textContent = reason || 'Wartungsarbeiten / Anti-Glitch Schutz aktiv.'
     ov.classList.remove('hidden')
   } else {
