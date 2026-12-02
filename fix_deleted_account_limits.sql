@@ -1,19 +1,22 @@
--- Velox Gambling: Allow Deleted Accounts to Re-Register (Keep Banned Accounts Blocked)
+-- Velox Gambling: Allow Deleted Accounts to Re-Register (Checks public.profiles + auth.users, Keeps Banned Accounts Blocked)
 -- Run in Supabase Dashboard -> SQL Editor
 
 BEGIN;
 
--- 1. Immediately remove orphaned device & IP locks where the user account was already deleted
+-- 1. Immediately remove orphaned device & IP locks where the profile OR auth user no longer exists (or user_id is NULL)
 DELETE FROM public.device_registrations d
-WHERE d.user_id IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM auth.users au WHERE au.id = d.user_id);
+WHERE d.user_id IS NULL
+   OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = d.user_id)
+   OR NOT EXISTS (SELECT 1 FROM auth.users au WHERE au.id = d.user_id);
 
 DELETE FROM public.ip_registrations i
-WHERE i.user_id IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM auth.users au WHERE au.id = i.user_id);
+WHERE i.user_id IS NULL
+   OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = i.user_id)
+   OR NOT EXISTS (SELECT 1 FROM auth.users au WHERE au.id = i.user_id);
 
--- 2. Auto-cleanup trigger: when an account is deleted from auth.users, free its device & IP lock
+-- 2. Auto-cleanup triggers on BOTH auth.users AND public.profiles
 DROP TRIGGER IF EXISTS trg_cleanup_reg_locks_on_delete ON auth.users;
+DROP TRIGGER IF EXISTS trg_cleanup_reg_locks_on_profile_delete ON public.profiles;
 DROP FUNCTION IF EXISTS public.cleanup_reg_locks_on_delete();
 CREATE OR REPLACE FUNCTION public.cleanup_reg_locks_on_delete()
 RETURNS trigger
@@ -32,7 +35,12 @@ CREATE TRIGGER trg_cleanup_reg_locks_on_delete
   FOR EACH ROW
   EXECUTE FUNCTION public.cleanup_reg_locks_on_delete();
 
--- 3. Update check_reg_eligibility so deleted-user locks never block re-registration
+CREATE TRIGGER trg_cleanup_reg_locks_on_profile_delete
+  AFTER DELETE ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.cleanup_reg_locks_on_delete();
+
+-- 3. Update check_reg_eligibility: only block if the linked profile AND auth.user still exist
 DROP FUNCTION IF EXISTS public.check_reg_eligibility(text, text);
 CREATE OR REPLACE FUNCTION public.check_reg_eligibility(dev_id text, p_canon_email text)
 RETURNS void
@@ -48,14 +56,16 @@ BEGIN
   END IF;
 
   IF p_canon_email IS NOT NULL AND EXISTS (
-    SELECT 1 FROM auth.users WHERE lower(COALESCE(email, '')) = lower(p_canon_email)
+    SELECT 1 FROM auth.users au
+    JOIN public.profiles p ON p.id = au.id
+    WHERE lower(COALESCE(au.email, '')) = lower(p_canon_email)
   ) THEN
     RAISE EXCEPTION 'Diese E-Mail-Adresse ist bereits registriert!';
   END IF;
 
   IF dev_id IS NOT NULL AND dev_id <> '' AND EXISTS (
     SELECT 1 FROM public.device_registrations d
-    JOIN auth.users au ON au.id = d.user_id
+    JOIN public.profiles p ON p.id = d.user_id
     WHERE d.device_id = dev_id
   ) THEN
     RAISE EXCEPTION 'Nur 1 Account pro Gerät erlaubt! (Device Limit)';
@@ -63,7 +73,7 @@ BEGIN
 
   IF v_ip <> '' AND EXISTS (
     SELECT 1 FROM public.ip_registrations i
-    JOIN auth.users au ON au.id = i.user_id
+    JOIN public.profiles p ON p.id = i.user_id
     WHERE i.ip_addr = v_ip
   ) THEN
     RAISE EXCEPTION 'Nur 1 Account pro Netzwerk/IP erlaubt! (IP Limit)';
@@ -71,7 +81,7 @@ BEGIN
 END;
 $$;
 
--- 4. Also update auth.users IP trigger so deleted-user IPs don't block re-registration
+-- 4. Update auth.users IP trigger to also join public.profiles
 DROP TRIGGER IF EXISTS trg_enforce_auth_user_ip_limit ON auth.users;
 DROP FUNCTION IF EXISTS public.enforce_auth_user_ip_limit();
 CREATE OR REPLACE FUNCTION public.enforce_auth_user_ip_limit()
@@ -90,7 +100,7 @@ BEGIN
   IF v_ip <> '' AND position(v_ip IN v_bypass_ips) = 0 THEN
     IF EXISTS (
       SELECT 1 FROM public.ip_registrations i
-      JOIN auth.users au ON au.id = i.user_id
+      JOIN public.profiles p ON p.id = i.user_id
       WHERE i.ip_addr = v_ip
     ) THEN
       RAISE EXCEPTION 'Nur 1 Account pro Netzwerk/IP erlaubt! (IP Limit)';
