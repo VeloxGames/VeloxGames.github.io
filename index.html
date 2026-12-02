@@ -1133,7 +1133,7 @@ async function loadProfile() {
       } catch {
         setOffline(true)
       }
-    }, 8000)
+    }, 15000)
   }
   setBalance(data.balance); renderNav()
   checkAnnouncement()
@@ -4424,10 +4424,8 @@ function renderGameGuide(g) {
     </div>`
 }
 
-let _lastLoggedPage = ''
 function show(g) {
   if (!VIEWS[g]) { toast('Ansicht wird geladen...'); g = 'lobby' }
-  if (g !== _lastLoggedPage) { _lastLoggedPage = g; logActivity('player', 'open_page', { page: g }) }
   current = g; busy = false
   const gInfo = (LANG === 'en' && I18N_GAMES_EN[g]) ? I18N_GAMES_EN[g] : GAMES[g]
   $('title').textContent = GAMES[g].icon + ' ' + gInfo.name
@@ -5666,9 +5664,9 @@ PAGEINIT.casebattles = () => {
   cbLoadList()
   if (cbTimer) clearInterval(cbTimer)
   cbTimer = setInterval(() => {
-    if (current === 'casebattles') cbLoadList()
+    if (current === 'casebattles') { if (!document.hidden) cbLoadList() }
     else { clearInterval(cbTimer); cbTimer = null }
-  }, 3000)
+  }, 6000)
 }
 
 async function cbLoadList() {
