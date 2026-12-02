@@ -226,6 +226,7 @@ $$;
 DO $$
 BEGIN
   IF to_regclass('public.crypto_positions') IS NOT NULL THEN
+    DROP FUNCTION IF EXISTS public.crypto_trade_tick(bigint);
     EXECUTE $fn$
       CREATE OR REPLACE FUNCTION public.crypto_trade_tick(pos_id bigint)
       RETURNS jsonb
@@ -262,6 +263,7 @@ BEGIN
       END;
       $body$;
     $fn$;
+    GRANT EXECUTE ON FUNCTION public.crypto_trade_tick(bigint) TO authenticated;
   END IF;
 END $$;
 
