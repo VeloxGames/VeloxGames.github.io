@@ -97,12 +97,12 @@
     } else {
       _mlTimer = setInterval(() => {
         if (typeof current !== 'undefined' && current === 'admin' && typeof admTab !== 'undefined' && admTab === 'masterlog' && document.getElementById('ml_feed')) {
-          window.loadMasterLogData()
+          if (!document.hidden) window.loadMasterLogData()
         } else {
           clearInterval(_mlTimer); _mlTimer = null
         }
-      }, 4000)
-      if (btn) { btn.textContent = '🟢 Live: AN (4s)'; btn.className = 'btn bg-emerald-700 text-xs font-bold px-3 py-1.5 animate-pulse' }
+      }, 15000)
+      if (btn) { btn.textContent = '🟢 Live: AN (15s)'; btn.className = 'btn bg-emerald-700 text-xs font-bold px-3 py-1.5 animate-pulse' }
     }
   }
 
@@ -122,15 +122,15 @@
     const safe = p => { try { return Promise.resolve(p).then(r => r, () => ({ data: null })) } catch (_) { return Promise.resolve({ data: null }) } }
     try {
       const [logsRes, usersRes, chatRes, tickRes, devRes, jpRes, loanRes, auditRes, actRes] = await Promise.all([
-        safe(sb.rpc('admin_get_win_logs', { limit_cnt: 300 })),
+        safe(sb.rpc('admin_get_win_logs', { limit_cnt: 120 })),
         safe(sb.rpc('admin_get_users')),
         safe(sb.rpc('chat_list', { chan: 'global' })),
         safe(sb.rpc('list_support_tickets')),
         safe(sb.rpc('admin_get_device_multiaccounts')),
         safe(sb.rpc('get_global_pot_history', {})),
         safe(sb.rpc('admin_bank_loans', {})),
-        safe(sb.rpc('admin_get_balance_audit_log', { limit_cnt: 250 })),
-        safe(sb.rpc('admin_get_activity_logs', { limit_cnt: 350 }))
+        safe(sb.rpc('admin_get_balance_audit_log', { limit_cnt: 100 })),
+        safe(sb.rpc('admin_get_activity_logs', { limit_cnt: 120 }))
       ])
 
       const evs = []

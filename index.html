@@ -1118,7 +1118,7 @@ async function loadProfile() {
         }
         refreshGlobalJpTicker()
         if (current === 'slots' && typeof refreshAllSlotPots === 'function') refreshAllSlotPots()
-        if (++_tickerCnt % 4 === 0) {
+        if (++_tickerCnt % 6 === 0) {
           refreshBigWinsTicker()
           if (typeof refreshSupportUnreadBadge === 'function') refreshSupportUnreadBadge()
           sb.rpc('get_me').then(({ data: meData }) => {
@@ -1133,7 +1133,7 @@ async function loadProfile() {
       } catch {
         setOffline(true)
       }
-    }, 15000)
+    }, 30000)
   }
   setBalance(data.balance); renderNav()
   checkAnnouncement()
@@ -2556,7 +2556,7 @@ PAGEINIT.admin = () => {
     loadAdminFullDashboard()
     refreshAuditAmpel()
     if (ampelTimer) clearInterval(ampelTimer)
-    ampelTimer = setInterval(() => { if (current === 'admin') { refreshAuditAmpel(); admLoadOnlineLive(); admLoadLiveSpectate(); } else clearInterval(ampelTimer) }, 5000)
+    ampelTimer = setInterval(() => { if (current === 'admin') { if (!document.hidden) { refreshAuditAmpel(); admLoadOnlineLive(); admLoadLiveSpectate(); } } else clearInterval(ampelTimer) }, 20000)
   };
 
 async function loadAdminFullDashboard() {
@@ -4461,7 +4461,7 @@ let chatChan = 'global'
 VIEWS.chat = () => `<div class="flex gap-1 flex-wrap mb-3">${CHANS.map(([k, l]) => `<button class="px-3 py-1 rounded-lg text-sm ${k === chatChan ? 'bg-cyan-700' : 'bg-zinc-800'}" onclick="chatChan='${k}';show('chat')">${l}</button>`).join('')}</div>
   <div id="chatbox" class="h-80 overflow-y-auto space-y-1 mb-3 text-sm"></div>
   <div class="flex gap-2"><input id="chatin" maxlength="200" placeholder="Nachricht..." class="inp flex-1 min-w-0" onkeydown="if(event.key==='Enter')sendChat()"><button class="btn bg-cyan-600" style="width:auto" onclick="sendChat()">Senden</button></div>`
-PAGEINIT.chat = () => { loadChat(); chatTimer = setInterval(loadChat, 4000) }
+PAGEINIT.chat = () => { loadChat(); chatTimer = setInterval(() => { if (!document.hidden) loadChat() }, 8000) }
 async function loadChat() {
   const { data, error } = await sb.rpc('chat_list', { chan: chatChan }); const box = $('chatbox'); if (error || !box) return
   const bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60
