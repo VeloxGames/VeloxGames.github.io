@@ -63,12 +63,14 @@
   @keyframes vxViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
   @keyframes vxFloatUp{0%{opacity:0;transform:translate(-50%,6px) scale(.85)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}100%{opacity:0;transform:translate(-50%,-42px) scale(.95)}}
   @keyframes vxRipple{to{transform:scale(2.2);opacity:0}}
-  .vx-view-in{animation:vxViewIn .22s cubic-bezier(.16,1,.3,1)}
-  .lobby-card{transition:transform .16s cubic-bezier(.16,1,.3,1),border-color .16s,box-shadow .18s;backdrop-filter:none !important;background:rgba(24,24,27,.94);content-visibility:auto;contain-intrinsic-size:170px}
-  .lobby-card:hover{border-color:#22d3ee !important;box-shadow:0 0 18px rgba(34,211,238,.2);transform:translateY(-2px)}
+  .vx-view-in{animation:vxViewIn .26s cubic-bezier(.16,1,.3,1)}
+  .lobby-card{transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s,box-shadow .22s;backdrop-filter:none !important;background:rgba(24,24,27,.94);content-visibility:auto;contain-intrinsic-size:170px}
+  .lobby-card:hover{border-color:#22d3ee !important;box-shadow:0 8px 26px rgba(34,211,238,.24);transform:translateY(-3px) scale(1.01)}
+  .btn{transition:transform .12s cubic-bezier(.16,1,.3,1),filter .15s,box-shadow .18s}
+  .btn:active{transform:scale(.96)}
   .ticker-track{display:inline-flex;gap:1.5rem;white-space:nowrap;animation:tickerScroll 36s linear infinite}
   .ticker-track:hover{animation-play-state:paused}
-  .shake{animation:shake .4s 3}.stop{animation:pop .26s cubic-bezier(.16,1,.3,1)}
+  .shake{animation:shake .4s 3}.stop{animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
   .nhead{display:flex;justify-content:space-between;align-items:center;width:100%;padding:.4rem .6rem;margin-top:.5rem;font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:#71717a}
   .nhead:hover{color:#d4d4d8}
   .vpc{width:3.6rem;height:5rem;border-radius:.6rem;background:#fafafa;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;cursor:pointer;position:relative}
@@ -1297,9 +1299,11 @@ function betBox() {
   </div>
   <div class="flex flex-wrap gap-1.5 mb-4">
     <button type="button" onclick="sfx.click();mod('min')" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-zinc-200 border border-zinc-700">Min</button>
-    <button type="button" onclick="sfx.click();mod(1000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-cyan-300 border border-zinc-700">1k</button>
-    <button type="button" onclick="sfx.click();mod(10000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-emerald-300 border border-zinc-700">10k</button>
-    <button type="button" onclick="sfx.click();mod(50000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-yellow-300 border border-zinc-700">50k</button>
+    <button type="button" onclick="sfx.click();mod(10000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-cyan-300 border border-zinc-700">10k</button>
+    <button type="button" onclick="sfx.click();mod(50000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-emerald-300 border border-zinc-700">50k</button>
+    <button type="button" onclick="sfx.click();mod(250000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-amber-300 border border-zinc-700">250k</button>
+    <button type="button" onclick="sfx.click();mod(1000000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-yellow-300 border border-zinc-700">1M</button>
+    <button type="button" onclick="sfx.click();mod(5000000)" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-rose-300 border border-zinc-700">5M</button>
     <button type="button" onclick="sfx.click();mod('half')" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-zinc-300 border border-zinc-700">½</button>
     <button type="button" onclick="sfx.click();mod('double')" class="px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-xs font-bold text-zinc-300 border border-zinc-700">2×</button>
   </div>`
@@ -2343,15 +2347,7 @@ async function slotSpin() {
   const arr = d.result.split(' ').map(Number), cells = [...document.querySelectorAll('.reel')]
   if (slotCur === 'scratch') { scr = { d, arr, done: new Set() }; cells.forEach(c => { c.textContent = '❔' }); return }
   const isJp = !!d.jackpot
-  let prevAllMatch = arr.length >= 2 && arr.slice(0, -1).every(v => v === arr[0])
-  const isNearMiss = !isJp && !prevAllMatch && d.payout <= bet && Math.random() < 0.14
-  if (isNearMiss && arr.length >= 2) {
-    const teaseSymIdx = arr[0] || 1
-    for (let j = 0; j < arr.length - 1; j++) arr[j] = teaseSymIdx
-    arr[arr.length - 1] = (teaseSymIdx % M.sym.length) + 1
-    prevAllMatch = true
-  }
-  const doTease = isJp || prevAllMatch
+  const doTease = isJp
   const baseSp = { normal: 280, fast: 120, turbo: 0 }[slotSpeed] ?? 280
   const useSpin = doTease || slotSpeed !== 'turbo'
   if (useSpin) cells.forEach(c => c.classList.add('spinning'))
@@ -5384,17 +5380,17 @@ async function buyLuxuryItem(id) {
 }
 
 const CASE_LIST = [
-  { id: 'starter', name: 'Starter-Kiste', icon: '📦', cost: 500, maxM: 16, col: '#94a3b8' },
-  { id: 'bronze', name: 'Bronze-Tresor', icon: '🥉', cost: 1000, maxM: 16, col: '#d97706' },
-  { id: 'neon', name: 'Neon-Cyberbox', icon: '⚡', cost: 2500, maxM: 16, col: '#22d3ee' },
-  { id: 'ruby', name: 'Rubin-Schatulle', icon: '♦️', cost: 5000, maxM: 16, col: '#f43f5e' },
-  { id: 'highroller', name: 'High-Roller Koffer', icon: '💼', cost: 10000, maxM: 16, col: '#a855f7' },
-  { id: 'emerald', name: 'Smaragd-Truhe', icon: '💚', cost: 25000, maxM: 16, col: '#10b981' },
-  { id: 'diamond', name: 'Diamant-Tresor', icon: '💎', cost: 50000, maxM: 16, col: '#38bdf8' },
-  { id: 'god', name: 'Götter-Relikt', icon: '🔱', cost: 100000, maxM: 22, col: '#eab308' },
-  { id: 'galaxy', name: 'Galaxie-Kapsel', icon: '🌌', cost: 250000, maxM: 26, col: '#8b5cf6' },
-  { id: 'titan', name: 'Titan-Tresor', icon: '🛡️', cost: 500000, maxM: 30, col: '#f97316' },
-  { id: 'omega', name: 'OMEGA 1-MIO KISTE', icon: '👑', cost: 1000000, maxM: 35, col: '#facc15' }
+  { id: 'starter', name: 'Starter-Kiste', icon: '📦', cost: 25000, maxM: 16, col: '#94a3b8' },
+  { id: 'bronze', name: 'Bronze-Tresor', icon: '🥉', cost: 50000, maxM: 16, col: '#d97706' },
+  { id: 'neon', name: 'Neon-Cyberbox', icon: '⚡', cost: 100000, maxM: 16, col: '#22d3ee' },
+  { id: 'ruby', name: 'Rubin-Schatulle', icon: '♦️', cost: 250000, maxM: 16, col: '#f43f5e' },
+  { id: 'highroller', name: 'High-Roller Koffer', icon: '💼', cost: 500000, maxM: 16, col: '#a855f7' },
+  { id: 'emerald', name: 'Smaragd-Truhe', icon: '💚', cost: 1000000, maxM: 16, col: '#10b981' },
+  { id: 'diamond', name: 'Diamant-Tresor', icon: '💎', cost: 2500000, maxM: 16, col: '#38bdf8' },
+  { id: 'god', name: 'Götter-Relikt', icon: '🔱', cost: 5000000, maxM: 22, col: '#eab308' },
+  { id: 'galaxy', name: 'Galaxie-Kapsel', icon: '🌌', cost: 10000000, maxM: 26, col: '#8b5cf6' },
+  { id: 'titan', name: 'Titan-Tresor', icon: '🛡️', cost: 25000000, maxM: 30, col: '#f97316' },
+  { id: 'omega', name: 'OMEGA 50-MIO KISTE', icon: '👑', cost: 50000000, maxM: 35, col: '#facc15' }
 ]
 let CASE_INV = {}
 VIEWS.cases = () => `
