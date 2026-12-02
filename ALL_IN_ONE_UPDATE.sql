@@ -346,8 +346,12 @@ BEGIN
   WHERE id = v_recv.id;
 
   IF to_regclass('public.chat') IS NOT NULL THEN
-    INSERT INTO public.chat (channel, user_id, username, message)
-    VALUES ('global', v_uid, '💸 Transfer', format('%s sandte %s FC an %s (10%% Steuer)', v_sender.username, v_net, v_recv.username));
+    BEGIN
+      INSERT INTO public.chat (chan, user_id, username, m)
+      VALUES ('global', v_uid, '💸 Transfer', format('%s sandte %s FC an %s (10%% Steuer)', v_sender.username, v_net, v_recv.username));
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
   END IF;
 
   RETURN jsonb_build_object('balance', v_sender.balance, 'sent', v_amt, 'received', v_net, 'tax', v_tax);

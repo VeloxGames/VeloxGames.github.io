@@ -77,8 +77,12 @@ BEGIN
   END LOOP;
 
   IF to_regclass('public.chat') IS NOT NULL THEN
-    INSERT INTO public.chat (channel, user_id, username, message)
-    VALUES ('global', v_uid, '🔄 System', format('Hard Reset durchgeführt! Alle Spielerkonten wurden sauber auf %s FC zurückgesetzt.', v_bal));
+    BEGIN
+      INSERT INTO public.chat (chan, user_id, username, m)
+      VALUES ('global', v_uid, '🔄 System', format('Hard Reset durchgeführt! Alle Spielerkonten wurden sauber auf %s FC zurückgesetzt.', v_bal));
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
   END IF;
 
   RETURN jsonb_build_object('ok', true, 'count', v_cnt, 'start_balance', v_bal);
