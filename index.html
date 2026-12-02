@@ -356,6 +356,7 @@ const I18N_GAMES_EN = {
   darts: { name: 'Dart Master', desc: 'Throw at the board! Bullseye pays 12×!' },
   horses: { name: 'Horse Racing', desc: 'Bet on 1 of 4 racehorses (1.9× to 7.5×)!' },
   cases: { name: 'Case Unboxing', desc: '11 mystery cases from 500 FC to 1M FC! Pull rare relics up to 35×.' },
+  casebattles: { name: 'Case Battles', desc: '1v1, 3-Way or 4-Way Case PvP! Open cases head-to-head and win the entire pot.' },
   crypto: { name: 'Crypto Leverage', desc: 'Real-time trading (Long/Short, 2×–25×)! Cash out before liquidation.' },
   luxury: { name: 'VIP Luxury Shop', desc: 'Buy supercars, villas & jets as trophies for your profile.' },
   livewheel: { name: 'Live Event Wheel', desc: 'All players bet together — admin stops the wheel live!' },
@@ -966,6 +967,7 @@ const GAMES = {
   darts:    { icon: '🎯', name: 'Dart-Meister', desc: 'Wirf auf die Scheibe! Bullseye zahlt 12×!' },
   horses:   { icon: '🏇', name: 'Pferderennen', desc: 'Wette auf eines von 4 Rennpferden (1,9× bis 7,5×)!' },
   cases:    { icon: '📦', name: 'Kisten Öffnen', desc: '11 Mystery-Kisten von 500 FC bis 1 Mio. FC! Ziehe seltene Relikte bis 35×.', page: true },
+  casebattles: { icon: '⚔️', name: 'Case Battles', desc: '1v1, 3er oder 4er Kisten-PvP! Öffne Kisten gegeneinander & gewinne den gesamten Pot.', page: true },
   crypto:   { icon: '📈', name: 'Krypto-Hebel', desc: 'Echtzeit-Trading (Long/Short, 2×–25× Hebel)! Cashe aus bevor du liquidiert wirst.', page: true },
   luxury:    { icon: '🏎️', name: 'VIP Luxus-Shop', desc: 'Kaufe Sportwagen, Villen & Jets als Trophäen für dein Profil.', page: true },
   livewheel: { icon: '🎡', name: 'Live-Event Rad', desc: 'Alle Spieler wetten gleichzeitig – der Admin stoppt das Rad live!', page: true },
@@ -1212,7 +1214,7 @@ async function checkAnnouncement() {
 
 /* ---------- Navigation ---------- */
 const NAVGROUPS = [
-  ['🔥', 'Casino Hits', ['slots', 'cases', 'crash', 'mines', 'plinko', 'towers', 'limbo', 'deal', 'crypto']],
+  ['🔥', 'Casino Hits', ['slots', 'cases', 'casebattles', 'crash', 'mines', 'plinko', 'towers', 'limbo', 'deal', 'crypto']],
   ['🎪', 'Live & Events', ['livewheel', 'raffle', 'royale', 'prophet', 'livepoker']],
   ['🃏', 'Tisch & Karten', ['blackjack', 'roulette', 'poker', 'baccarat', 'dragon', 'war', 'sicbo', 'hilo']],
   ['⚡', 'Schnellspiele', ['penalty', 'coinflip', 'dice', 'cyberrace', 'horses', 'bomb', 'darts', 'wheel', 'keno', 'lucky7', 'doors', 'number', 'rps', 'double', 'allin']],
@@ -1330,7 +1332,7 @@ const LOBBY_TABS = [
   ['eco', '💎 Bank & Ruhm']
 ]
 const LOBBY_MAP = {
-  hits: ['slots', 'cases', 'crash', 'mines', 'plinko', 'towers', 'limbo', 'deal', 'crypto'],
+  hits: ['slots', 'cases', 'casebattles', 'crash', 'mines', 'plinko', 'towers', 'limbo', 'deal', 'crypto'],
   live: ['livewheel', 'raffle', 'royale', 'prophet', 'livepoker'],
   table: ['blackjack', 'roulette', 'poker', 'baccarat', 'dragon', 'war', 'sicbo', 'hilo'],
   fast: ['penalty', 'coinflip', 'dice', 'cyberrace', 'horses', 'bomb', 'darts', 'wheel', 'keno', 'lucky7', 'doors', 'number', 'rps', 'double', 'allin'],
@@ -1340,6 +1342,7 @@ const LOBBY_MAP = {
 const GAME_BADGES = {
   slots: ['🏆 Global Pot', 'text-yellow-300 border-yellow-500/40 bg-yellow-950/30'],
   cases: ['11 Kisten · bis 35×', 'text-pink-300 border-pink-500/40 bg-pink-950/30'],
+  casebattles: ['⚔️ PvP · 1v1 / 4er', 'text-rose-300 border-rose-500/40 bg-rose-950/30'],
   crash: ['Live Cashout · 1000×', 'text-emerald-300 border-emerald-500/40 bg-emerald-950/30'],
   mines: ['Strategie · 94% RTP', 'text-cyan-300 border-cyan-500/40 bg-cyan-950/30'],
   plinko: ['Low/Mid/High · 26×', 'text-amber-300 border-amber-500/40 bg-amber-950/30'],
@@ -5563,6 +5566,246 @@ async function openMysteryCase(cid) {
   else if (net > 0) sfx.win()
   else sfx.lose()
   loadCaseInventory()
+}
+
+/* ================= CASE BATTLES (1v1 / 3er / 4er Kisten-PvP) ================= */
+let cbDraftCases = ['starter', 'neon']
+let cbPlayers = 2
+let cbCrazy = false
+let cbTimer = null
+let cbActiveBattle = null
+
+VIEWS.casebattles = () => `
+  <div class="space-y-4">
+    <!-- BATTLE ARENA (falls ein Battle gerade abgespielt wird) -->
+    <div id="cb_arena" class="hidden glass rounded-2xl p-5 border-2 border-yellow-400/60 bg-gradient-to-br from-rose-950/20 via-zinc-900 to-zinc-950"></div>
+
+    <!-- BATTLE ERSTELLEN -->
+    <div class="glass rounded-2xl p-5 border-2 border-rose-500/40 bg-rose-950/10">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <div class="font-black text-lg text-rose-300">⚔️ Neues Case Battle erstellen</div>
+          <div class="text-xs text-zinc-400">Wähle 1–5 Kisten, Modus (1v1 / 3er / 4er) und tritt gegen Spieler oder Bots an!</div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 items-center">
+          <button onclick="sfx.click();cbPlayers=2;cbRenderDraft()" id="cb_m2" class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 text-white">1v1 (2)</button>
+          <button onclick="sfx.click();cbPlayers=3;cbRenderDraft()" id="cb_m3" class="px-3 py-1.5 rounded-xl text-xs font-black bg-zinc-800 text-zinc-300">3er FFA</button>
+          <button onclick="sfx.click();cbPlayers=4;cbRenderDraft()" id="cb_m4" class="px-3 py-1.5 rounded-xl text-xs font-black bg-zinc-800 text-zinc-300">4er FFA</button>
+          <button onclick="sfx.click();cbCrazy=!cbCrazy;cbRenderDraft()" id="cb_crazy" class="px-3 py-1.5 rounded-xl text-xs font-black bg-zinc-800 text-zinc-300 border border-zinc-700" title="Niedrigster Gesamtwert gewinnt!">🤪 Crazy: AUS</button>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <div class="text-[11px] font-bold text-zinc-400 mb-1.5">Kisten hinzufügen (Klick zum Hinzufügen, max. 5):</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${CASE_LIST.map(c => `
+            <button onclick="cbAddCase('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1 transition">
+              <span>${c.icon}</span><span class="text-white">${esc(c.name)}</span><span class="text-emerald-400 font-mono">${c.cost.toLocaleString('de-DE')}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-zinc-800">
+        <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-[12rem]" id="cb_draft_list"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="text-right">
+            <div class="text-[10px] text-zinc-400 uppercase font-bold">Einsatz pro Spieler</div>
+            <div id="cb_draft_cost" class="text-base font-black font-mono text-yellow-300">0 FC</div>
+          </div>
+          <button onclick="cbClearDraft()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-2" style="width:auto">🗑️</button>
+          <button onclick="cbCreate()" class="btn bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs font-black px-4 py-2" style="width:auto">⚔️ Battle starten</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFFENE & LETZTE BATTLES -->
+    <div class="glass rounded-2xl p-5 border border-zinc-800">
+      <div class="flex items-center justify-between mb-3">
+        <div class="font-black text-base text-white">🔥 Aktive &amp; Letzte Case Battles</div>
+        <button onclick="cbLoadList()" class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1.5" style="width:auto">↻ Aktualisieren</button>
+      </div>
+      <div id="cb_list" class="space-y-2.5 text-xs text-zinc-400">Lade Case Battles...</div>
+    </div>
+  </div>`
+
+function cbRenderDraft() {
+  [2, 3, 4].forEach(n => {
+    const b = $('cb_m' + n)
+    if (b) b.className = 'px-3 py-1.5 rounded-xl text-xs font-black ' + (cbPlayers === n ? 'bg-rose-600 text-white shadow' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700')
+  })
+  const cz = $('cb_crazy')
+  if (cz) {
+    cz.textContent = cbCrazy ? '🤪 Crazy: AN (Niedrigster gewinnt!)' : '🤪 Crazy: AUS'
+    cz.className = 'px-3 py-1.5 rounded-xl text-xs font-black border ' + (cbCrazy ? 'bg-purple-600 text-white border-purple-400' : 'bg-zinc-800 text-zinc-300 border-zinc-700')
+  }
+  const box = $('cb_draft_list'), costEl = $('cb_draft_cost')
+  let tot = 0
+  if (box) {
+    if (!cbDraftCases.length) box.innerHTML = '<span class="text-xs text-zinc-500">Keine Kisten ausgewählt...</span>'
+    else {
+      box.innerHTML = cbDraftCases.map((cid, idx) => {
+        const co = CASE_LIST.find(x => x.id === cid) || { icon: '📦', name: cid, cost: 0 }
+        tot += co.cost
+        return `<button onclick="cbDraftCases.splice(${idx},1);cbRenderDraft()" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-red-900/60 border border-zinc-700 text-xs flex items-center gap-1" title="Entfernen">${co.icon} <span>${esc(co.name)}</span> <span class="text-zinc-400">✕</span></button>`
+      }).join('')
+    }
+  }
+  if (costEl) costEl.textContent = tot.toLocaleString('de-DE') + ' FC'
+}
+
+function cbAddCase(cid) {
+  sfx.click()
+  if (cbDraftCases.length >= 5) return toast('Maximal 5 Kisten pro Battle!')
+  cbDraftCases.push(cid)
+  cbRenderDraft()
+}
+function cbClearDraft() { sfx.click(); cbDraftCases = []; cbRenderDraft() }
+
+PAGEINIT.casebattles = () => {
+  cbRenderDraft()
+  cbLoadList()
+  if (cbTimer) clearInterval(cbTimer)
+  cbTimer = setInterval(() => {
+    if (current === 'casebattles') cbLoadList()
+    else { clearInterval(cbTimer); cbTimer = null }
+  }, 3000)
+}
+
+async function cbLoadList() {
+  const box = $('cb_list'); if (!box) return
+  const rows = await call('cb_list', {})
+  if (!Array.isArray(rows) || !rows.length) {
+    box.innerHTML = '<div class="text-zinc-500 py-4 text-center">Noch keine Case Battles vorhanden — erstelle das erste!</div>'
+    return
+  }
+  const myId = ME?.id
+  box.innerHTML = rows.map(b => {
+    const pls = Array.isArray(b.players) ? b.players : []
+    const cases = Array.isArray(b.cases) ? b.cases : []
+    const inBattle = myId && pls.some(p => p.id === myId)
+    const isCreator = myId && b.creator_id === myId
+    const caseIcons = cases.map(cid => {
+      const co = CASE_LIST.find(x => x.id === cid) || { icon: '📦', name: cid }
+      return `<span class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-[11px]" title="${esc(co.name)}">${co.icon}</span>`
+    }).join(' ')
+    const pNames = pls.map(p => `<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-white text-[11px] font-bold">${esc(p.username)}</span>`).join(' vs ')
+    const potEst = Number(b.total_pot || (b.entry_cost * b.max_players))
+    return `
+      <div class="p-3 rounded-xl bg-black/40 border ${b.status === 'waiting' ? 'border-rose-500/50' : 'border-zinc-800'} flex flex-wrap items-center justify-between gap-2">
+        <div class="space-y-1 min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase ${b.status === 'waiting' ? 'bg-rose-600 text-white animate-pulse' : 'bg-emerald-900/70 text-emerald-300'}">${b.status === 'waiting' ? `OFFEN (${pls.length}/${b.max_players})` : 'BEENDET'}</span>
+            ${b.crazy_mode ? '<span class="px-2 py-0.5 rounded text-[10px] font-black bg-purple-700 text-white">🤪 CRAZY</span>' : ''}
+            <span class="text-xs font-bold text-zinc-300">Einsatz: <b class="text-yellow-300">${Number(b.entry_cost).toLocaleString('de-DE')} FC</b></span>
+            ${b.status === 'finished' ? `<span class="text-xs font-black text-emerald-400">🏆 Sieger: ${esc(b.winner_name)} (+${potEst.toLocaleString('de-DE')} FC)</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">${caseIcons}</div>
+          <div class="flex items-center gap-1.5 flex-wrap">${pNames}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${b.status === 'waiting' && !inBattle ? `<button onclick="cbJoin(${b.id})" class="btn bg-emerald-600 hover:bg-emerald-500 text-xs font-black px-3 py-1.5" style="width:auto">⚔️ Beitreten</button>` : ''}
+          ${b.status === 'waiting' && isCreator ? `<button onclick="cbAddBot(${b.id})" class="btn bg-cyan-700 hover:bg-cyan-600 text-xs font-bold px-2.5 py-1.5" style="width:auto">🤖 Bot holen</button><button onclick="cbCancel(${b.id})" class="btn bg-zinc-800 hover:bg-red-800 text-xs font-bold px-2.5 py-1.5" style="width:auto">✕</button>` : ''}
+          ${b.status === 'finished' ? `<button onclick='cbPlayArena(${JSON.stringify(b).replace(/'/g, "&#39;")})' class="btn bg-zinc-800 hover:bg-zinc-700 text-xs font-bold px-3 py-1.5" style="width:auto">🎬 Ansehen</button>` : ''}
+        </div>
+      </div>`
+  }).join('')
+}
+
+async function cbCreate() {
+  if (!cbDraftCases.length) return toast('Wähle mindestens 1 Kiste!')
+  sfx.click()
+  const d = await call('cb_create', { p_cases: cbDraftCases, p_max_players: cbPlayers, p_crazy: cbCrazy })
+  if (d) {
+    setBalance(d.balance)
+    toast('⚔️ Case Battle erstellt! Warte auf Gegner oder klicke "🤖 Bot holen".')
+    cbLoadList()
+  }
+}
+
+async function cbJoin(id) {
+  sfx.click()
+  const d = await call('cb_join', { p_battle_id: id })
+  if (d) {
+    setBalance(d.balance)
+    if (d.battle && d.battle.status === 'finished') await cbPlayArena(d.battle)
+    cbLoadList()
+  }
+}
+
+async function cbAddBot(id) {
+  sfx.click()
+  const d = await call('cb_add_bot', { p_battle_id: id })
+  if (d) {
+    if (d.battle && d.battle.status === 'finished') await cbPlayArena(d.battle)
+    setBalance(d.balance)
+    cbLoadList()
+  }
+}
+
+async function cbCancel(id) {
+  sfx.click()
+  const d = await call('cb_cancel', { p_battle_id: id })
+  if (d) {
+    setBalance(d.balance)
+    toast('↩️ Battle abgebrochen & Einsatz erstattet.')
+    cbLoadList()
+  }
+}
+
+async function cbPlayArena(b) {
+  const arena = $('cb_arena'); if (!arena || !b) return
+  arena.classList.remove('hidden')
+  const pls = Array.isArray(b.players) ? b.players : []
+  const cases = Array.isArray(b.cases) ? b.cases : []
+  const rCols = { gray: 'border-zinc-600 text-zinc-300 bg-zinc-900', blue: 'border-sky-500 text-sky-300 bg-sky-950/60', purple: 'border-purple-500 text-purple-300 bg-purple-950/60', pink: 'border-pink-500 text-pink-300 bg-pink-950/60', red: 'border-red-500 text-red-300 bg-red-950/60', gold: 'border-yellow-400 text-yellow-300 bg-yellow-950/70' }
+
+  const renderStep = (step, done) => {
+    arena.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="font-black text-base text-yellow-300">⚔️ Battle #${b.id} ${b.crazy_mode ? '· 🤪 CRAZY MODE' : ''}</span>
+          <span class="text-xs text-zinc-400 ml-2">Runde ${Math.min(step + 1, cases.length)} / ${cases.length}</span>
+        </div>
+        <button onclick="$('cb_arena').classList.add('hidden')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">✕ Schließen</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-${Math.min(pls.length, 4)} gap-3">
+        ${pls.map(p => {
+          const drops = Array.isArray(p.drops) ? p.drops.slice(0, step + 1) : []
+          const curSum = drops.reduce((s, x) => s + Number(x.value || 0), 0)
+          const isWin = done && p.username === b.winner_name
+          return `
+            <div class="p-3 rounded-xl bg-black/50 border-2 ${isWin ? 'border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.3)]' : 'border-zinc-800'}">
+              <div class="flex items-center justify-between mb-2">
+                <b class="text-sm ${isWin ? 'text-yellow-300' : 'text-white'}">${isWin ? '👑 ' : ''}${esc(p.username)}</b>
+                <b class="font-mono text-sm text-emerald-400">${curSum.toLocaleString('de-DE')} FC</b>
+              </div>
+              <div class="space-y-1.5">
+                ${drops.map(dr => {
+                  const co = CASE_LIST.find(x => x.id === dr.case_id) || { icon: '📦', name: dr.case_id }
+                  const rc = rCols[dr.tier] || rCols.gray
+                  return `<div class="px-2.5 py-1.5 rounded-lg border ${rc} flex items-center justify-between text-xs">
+                    <span>${co.icon} ${esc(co.name)} (${dr.mult}×)</span>
+                    <b class="font-mono">${Number(dr.value).toLocaleString('de-DE')} FC</b>
+                  </div>`
+                }).join('')}
+              </div>
+            </div>`
+        }).join('')}
+      </div>
+      ${done ? `<div class="mt-3 p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/60 text-center font-black text-emerald-300">🏆 ${esc(b.winner_name)} gewinnt den gesamten Pot: +${Number(b.total_pot).toLocaleString('de-DE')} FC!</div>` : ''}`
+  }
+
+  for (let i = 0; i < cases.length; i++) {
+    sfx.click()
+    renderStep(i, i === cases.length - 1)
+    if (i < cases.length - 1) await sleep(650)
+  }
+  if (b.winner_id && ME && b.winner_id === ME.id) {
+    sfx.jackpot()
+    bigWin(`⚔️ CASE BATTLE GEWONNEN!<br>+${Number(b.total_pot).toLocaleString('de-DE')} FC`, true)
+  } else {
+    sfx.win()
+  }
 }
 
 let crPos = null, crLoop = null, crHist = [1.0]
